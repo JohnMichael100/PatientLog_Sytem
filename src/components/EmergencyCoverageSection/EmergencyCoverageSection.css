@@ -1,0 +1,135 @@
+/* ============================================================================
+ * EmergencyCoverageSection.css
+ * ============================================================================
+ * Dedicated styles for Section 2: Emergency Contact & Health Coverage.
+ */
+
+.emergency-section {
+  padding: 28px;
+}
+
+.emergency-header {
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--blue-light-surface);
+}
+
+.emergency-title {
+  font-size: 1.3rem;
+  color: var(--blue-dark);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.emergency-description {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Sub-group cards to visually separate Emergency Contact from Coverage */
+.emergency-group-card {
+  background-color: var(--blue-light-bg);
+  border: 1px solid var(--blue-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.emergency-group-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--blue-dark);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emergency-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.emergency-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emergency-field-full {
+  grid-column: 1 / -1;
+}
+
+.emergency-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.emergency-required {
+  color: var(--error-text);
+  margin-left: 3px;
+}
+
+.emergency-input,
+.emergency-select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--blue-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+  color: var(--text-main);
+  font-size: 0.94rem;
+  font-family: inherit;
+}
+
+.emergency-input.has-error {
+  border-color: var(--error-border);
+  background-color: var(--error-bg);
+}
+
+.emergency-error-text {
+  font-size: 0.8rem;
+  color: var(--error-text);
+}
+
+/* Consent checkboxes container */
+.emergency-consent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.emergency-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: var(--white);
+  border: 1px solid var(--blue-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.emergency-checkbox-row input[type='checkbox'] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue-primary);
+}
+
+@media (max-width: 680px) {
+  .emergency-section {
+    padding: 20px 18px;
+  }
+
+  .emergency-grid {
+    grid-template-columns: 1fr;
+  }
+}

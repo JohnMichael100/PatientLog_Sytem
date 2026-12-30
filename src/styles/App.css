@@ -1,0 +1,139 @@
+/* ============================================================================
+ * App.css
+ * ============================================================================
+ * Clean responsive application shell: Header + Sidebar + Content Panel.
+ */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-page);
+}
+
+.app-workspace {
+  width: 100%;
+  max-width: 1260px;
+  margin: 20px auto;
+  padding: 0 20px 40px;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.app-content-panel {
+  background-color: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.app-error-banner {
+  margin: 16px 24px 0;
+  padding: 11px 14px;
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.app-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  background-color: var(--surface-subtle);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.app-footer-left,
+.app-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Primary Action Button (subtle professional gradient allowed on primary CTA) */
+.btn-primary {
+  background: linear-gradient(180deg, #244b75 0%, #1b3a5c 100%);
+  color: var(--white);
+  border: 1px solid var(--primary);
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #1d3f64 0%, #132a44 100%);
+}
+
+/* Secondary Neutral Outline Button */
+.btn-secondary {
+  background-color: var(--white);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  padding: 9px 15px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+  border-color: var(--primary-border);
+}
+
+/* Export Button */
+.btn-export {
+  background-color: var(--primary);
+  color: var(--white);
+  border: 1px solid var(--primary);
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.btn-export:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+/* Tablet & Mobile Responsive Layout */
+@media (max-width: 900px) {
+  .app-workspace {
+    grid-template-columns: 1fr;
+    margin: 14px auto;
+    padding: 0 12px 28px;
+    gap: 12px;
+  }
+
+  .app-form-footer {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-form-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app-footer-left,
+  .app-footer-right {
+    width: 100%;
+  }
+
+  .app-footer-left button,
+  .app-footer-right button {
+    flex: 1;
+  }
+}

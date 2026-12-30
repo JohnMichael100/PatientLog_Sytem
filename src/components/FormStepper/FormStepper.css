@@ -1,0 +1,82 @@
+/* ============================================================================
+ * FormStepper.css
+ * ============================================================================
+ * Minimal flat horizontal step bar.
+ */
+
+.form-stepper-bar {
+  padding: 12px 24px;
+  background-color: var(--surface-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.form-stepper-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stepper-item:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-main);
+}
+
+.stepper-item.is-active {
+  background-color: var(--white);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.stepper-item.is-error {
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.stepper-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--border-subtle);
+  color: var(--text-main);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper-item.is-active .stepper-num {
+  background-color: var(--primary);
+  color: var(--white);
+}
+
+.stepper-item.is-complete .stepper-num {
+  background-color: var(--success);
+  color: var(--white);
+}
+
+.stepper-item.is-error .stepper-num {
+  background-color: var(--danger);
+  color: var(--white);
+}
+
+@media (max-width: 640px) {
+  .form-stepper-bar {
+    padding: 10px 12px;
+  }
+}

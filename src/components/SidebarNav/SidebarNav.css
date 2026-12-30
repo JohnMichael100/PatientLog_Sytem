@@ -1,0 +1,125 @@
+/* ============================================================================
+ * SidebarNav.css
+ * ============================================================================
+ * Simple, flat sidebar on desktop; responsive scrollable tab bar on mobile.
+ */
+
+.sidebar-nav {
+  background-color: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+  position: sticky;
+  top: 76px;
+}
+
+.sidebar-heading {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  padding: 0 8px;
+}
+
+.sidebar-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-item-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-main);
+  text-align: left;
+  font-size: 0.87rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sidebar-item-btn:hover {
+  background-color: var(--surface-hover);
+}
+
+.sidebar-item-btn.active {
+  background-color: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.sidebar-item-btn.has-error {
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.sidebar-badge {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.sidebar-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.sidebar-dot.dot-done {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.sidebar-dot.dot-error {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+/* Responsive horizontal tab strip on tablet/mobile */
+@media (max-width: 900px) {
+  .sidebar-nav {
+    position: static;
+    padding: 10px;
+  }
+
+  .sidebar-heading {
+    display: none;
+  }
+
+  .sidebar-list {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  .sidebar-list li {
+    flex-shrink: 0;
+  }
+
+  .sidebar-item-btn {
+    padding: 8px 12px;
+    font-size: 0.83rem;
+  }
+}

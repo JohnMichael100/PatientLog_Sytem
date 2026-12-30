@@ -1,0 +1,119 @@
+/* ============================================================================
+ * Header.css
+ * ============================================================================
+ * Flat, clean, responsive header bar.
+ */
+
+.system-header {
+  background-color: var(--white);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.system-header-inner {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.header-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.header-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* Flat Segmented Portal Switcher */
+.portal-tabs {
+  display: inline-flex;
+  padding: 3px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  gap: 3px;
+}
+
+.portal-tab {
+  border: none;
+  background-color: transparent;
+  color: var(--text-muted);
+  padding: 7px 14px;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.portal-tab:hover {
+  color: var(--text-main);
+}
+
+.portal-tab.active {
+  background-color: var(--primary);
+  color: var(--white);
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-btn {
+  padding: 7px 12px;
+  font-size: 0.83rem;
+}
+
+@media (max-width: 860px) {
+  .system-header-inner {
+    padding: 10px 12px;
+  }
+
+  .portal-tabs {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .portal-tab {
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .header-subtitle {
+    display: none;
+  }
+
+  .header-logo {
+    width: 34px;
+    height: 34px;
+  }
+}

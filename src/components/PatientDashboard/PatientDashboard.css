@@ -1,0 +1,157 @@
+/* ============================================================================
+ * PatientDashboard.css
+ * ============================================================================
+ * Clean, simple, responsive patient home layout.
+ */
+
+.patient-dash {
+  padding: 24px;
+}
+
+.patient-top-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 18px;
+}
+
+.patient-top-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.patient-top-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.patient-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.patient-meta {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.patient-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.patient-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--border-subtle);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.patient-progress-fill {
+  height: 100%;
+  background-color: var(--primary);
+  transition: width 0.25s ease;
+}
+
+.patient-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.patient-sec-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--white);
+}
+
+.patient-sec-card:hover {
+  border-color: var(--primary);
+  background-color: var(--surface-subtle);
+}
+
+.patient-sec-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.patient-sec-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.patient-sec-status {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.patient-sec-status.is-done {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.patient-sec-status.is-pending {
+  background-color: var(--surface-hover);
+  color: var(--text-muted);
+}
+
+.patient-sec-status.is-error {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+.patient-sec-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.patient-sec-link {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .patient-dash {
+    padding: 18px 14px;
+  }
+
+  .patient-sections-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-top-actions {
+    width: 100%;
+  }
+
+  .patient-top-actions button {
+    flex: 1;
+  }
+}

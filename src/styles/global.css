@@ -1,0 +1,142 @@
+/* ============================================================================
+ * global.css
+ * ============================================================================
+ * Clean, restrained clinical color palette (White, Slate Gray, Deep Navy)
+ * without decorative gradients, visual noise, or flashy animations.
+ */
+
+:root {
+  /* Core Neutral Surfaces */
+  --bg-page: #f4f6f8;
+  --white: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-hover: #f1f5f9;
+  --border: #d5dde6;
+  --border-subtle: #e6ecf2;
+
+  /* Single Primary Institutional Accent (Clinical Navy) */
+  --primary: #1b3a5c;
+  --primary-hover: #132a44;
+  --primary-soft: #edf2f7;
+  --primary-border: #b8c9dc;
+
+  /* Typography */
+  --text-main: #182433;
+  --text-muted: #5a6a7b;
+  --text-placeholder: #94a3b8;
+
+  /* Semantic Status (Used strictly for validation, delete, allergy, confirmation) */
+  --danger: #b42318;
+  --danger-hover: #912018;
+  --danger-soft: #fef3f2;
+  --danger-border: #fecdca;
+
+  --success: #067647;
+  --success-soft: #ecfdf3;
+  --success-border: #abefc6;
+
+  /* Legacy aliases kept mapped to neutral/navy tokens so all form CSS stays consistent */
+  --blue-primary: var(--primary);
+  --blue-primary-hover: var(--primary-hover);
+  --blue-dark: var(--text-main);
+  --blue-light-bg: var(--surface-subtle);
+  --blue-light-surface: var(--border-subtle);
+  --blue-border: var(--border);
+  --error-bg: var(--danger-soft);
+  --error-border: var(--danger-border);
+  --error-text: var(--danger);
+  --success-bg: var(--success-soft);
+  --success-text: var(--success);
+
+  /* Shape & Subtle Elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+select,
+textarea {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(27, 58, 92, 0.12);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Simple, restrained transitions */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-transition {
+  animation: viewEnter 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

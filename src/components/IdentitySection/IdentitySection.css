@@ -1,0 +1,97 @@
+/* ============================================================================
+ * IdentitySection.css
+ * ============================================================================
+ * Dedicated styles for Section 1: Identity & Contact Details.
+ */
+
+.identity-section {
+  padding: 28px;
+}
+
+.identity-header {
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--blue-light-surface);
+}
+
+.identity-title {
+  font-size: 1.3rem;
+  color: var(--blue-dark);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.identity-description {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Two-column responsive form grid */
+.identity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.identity-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Full-width fields span across both columns */
+.identity-field-full {
+  grid-column: 1 / -1;
+}
+
+.identity-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.identity-required {
+  color: var(--error-text);
+  margin-left: 3px;
+}
+
+.identity-input,
+.identity-select,
+.identity-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--blue-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+  color: var(--text-main);
+  font-size: 0.94rem;
+  font-family: inherit;
+}
+
+.identity-input.has-error,
+.identity-select.has-error {
+  border-color: var(--error-border);
+  background-color: var(--error-bg);
+}
+
+.identity-error-text {
+  font-size: 0.8rem;
+  color: var(--error-text);
+}
+
+.identity-helper-text {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 680px) {
+  .identity-section {
+    padding: 20px 18px;
+  }
+
+  .identity-grid {
+    grid-template-columns: 1fr;
+  }
+}
