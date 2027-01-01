@@ -1,65 +1,80 @@
 import React from 'react';
-import './ClinicalSnapshotSection.css';
+import '../../styles/form-sections.css';
 
-/**
- * ============================================================================
- * ClinicalSnapshotSection Component (Section 3)
- * ============================================================================
- */
-export function ClinicalSnapshotSection({ formData, errors, onFieldChange }) {
+export function MedicalHistorySection({ formData, errors, onFieldChange }) {
   return (
-    <section className="clinical-section" aria-labelledby="clinical-heading">
-      <div className="clinical-header">
-        <h2 id="clinical-heading" className="clinical-title">
-          3. Clinical Snapshot
+    <section className="form-section" aria-labelledby="medical-heading">
+      <div className="form-section-header">
+        <h2 id="medical-heading" className="form-section-title">
+          3. Medical History
         </h2>
       </div>
 
-      <div className="clinical-block">
-        <h3 className="clinical-block-title">Chief Complaint</h3>
+      <div className="form-group-card">
+        <h3 className="form-group-title">Visit Details</h3>
 
-        <div className="clinical-grid">
-          <div className="clinical-field clinical-field-full">
-            <label htmlFor="chiefComplaint" className="clinical-label">
-              Reason for Visit <span className="clinical-required">*</span>
+        <div className="form-grid">
+          <div className="form-field form-field-full">
+            <label htmlFor="visitType" className="form-label">
+              Visit Type
+            </label>
+            <select
+              id="visitType"
+              name="visitType"
+              className="form-select"
+              value={formData.visitType}
+              onChange={(e) => onFieldChange('visitType', e.target.value)}
+            >
+              <option value="General Check-up">General Check-up / Annual Physical</option>
+              <option value="Follow-up Consultation">Follow-up Consultation</option>
+              <option value="Laboratory / Diagnostic Request">Laboratory / Diagnostic Request</option>
+              <option value="Vaccination / Immunization">Vaccination / Immunization</option>
+              <option value="Medical Certificate / Clearance">Medical Certificate / Clearance</option>
+              <option value="Urgent Care / Acute Symptoms">Urgent Care / Acute Symptoms</option>
+            </select>
+          </div>
+
+          <div className="form-field form-field-full">
+            <label htmlFor="chiefComplaint" className="form-label">
+              Reason for Visit <span className="form-required">*</span>
             </label>
             <textarea
               id="chiefComplaint"
               name="chiefComplaint"
-              className={`clinical-textarea ${errors.chiefComplaint ? 'has-error' : ''}`}
+              className={`form-textarea ${errors.chiefComplaint ? 'has-error' : ''}`}
               placeholder="Main symptoms or reason for visit"
               value={formData.chiefComplaint}
               onChange={(e) => onFieldChange('chiefComplaint', e.target.value)}
             />
             {errors.chiefComplaint && (
-              <span className="clinical-error-text">{errors.chiefComplaint}</span>
+              <span className="form-error-text">{errors.chiefComplaint}</span>
             )}
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="symptomDuration" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="symptomDuration" className="form-label">
               Duration
             </label>
             <input
               id="symptomDuration"
               name="symptomDuration"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="e.g., 3 days, 2 weeks"
               value={formData.symptomDuration}
               onChange={(e) => onFieldChange('symptomDuration', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="referralDetails" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="referralDetails" className="form-label">
               Referral
             </label>
             <input
               id="referralDetails"
               name="referralDetails"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="Optional"
               value={formData.referralDetails}
               onChange={(e) => onFieldChange('referralDetails', e.target.value)}
@@ -68,63 +83,63 @@ export function ClinicalSnapshotSection({ formData, errors, onFieldChange }) {
         </div>
       </div>
 
-      <div className="clinical-block">
-        <h3 className="clinical-block-title">Allergies &amp; Medications</h3>
+      <div className="form-group-card">
+        <h3 className="form-group-title">Allergies &amp; Medications</h3>
 
-        <div className="clinical-grid">
-          <div className="clinical-field">
-            <label htmlFor="drugAllergies" className="clinical-label">
+        <div className="form-grid">
+          <div className="form-field">
+            <label htmlFor="drugAllergies" className="form-label">
               Drug Allergies
             </label>
             <input
               id="drugAllergies"
               name="drugAllergies"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="e.g., Penicillin, or None"
               value={formData.drugAllergies}
               onChange={(e) => onFieldChange('drugAllergies', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="foodEnvAllergies" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="foodEnvAllergies" className="form-label">
               Food / Environmental Allergies
             </label>
             <input
               id="foodEnvAllergies"
               name="foodEnvAllergies"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="e.g., Shellfish, Dust, or None"
               value={formData.foodEnvAllergies}
               onChange={(e) => onFieldChange('foodEnvAllergies', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field clinical-field-full">
-            <label htmlFor="allergyReactions" className="clinical-label">
+          <div className="form-field form-field-full">
+            <label htmlFor="allergyReactions" className="form-label">
               Allergy Reactions
             </label>
             <input
               id="allergyReactions"
               name="allergyReactions"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="e.g., Rash, hives, swelling"
               value={formData.allergyReactions}
               onChange={(e) => onFieldChange('allergyReactions', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field clinical-field-full">
-            <label htmlFor="currentMedications" className="clinical-label">
+          <div className="form-field form-field-full">
+            <label htmlFor="currentMedications" className="form-label">
               Current Medications &amp; Doses
             </label>
             <textarea
               id="currentMedications"
               name="currentMedications"
-              className="clinical-textarea"
+              className="form-textarea"
               placeholder="Prescriptions, OTC, vitamins, supplements"
               value={formData.currentMedications}
               onChange={(e) => onFieldChange('currentMedications', e.target.value)}
@@ -133,47 +148,47 @@ export function ClinicalSnapshotSection({ formData, errors, onFieldChange }) {
         </div>
       </div>
 
-      <div className="clinical-block">
-        <h3 className="clinical-block-title">Medical History</h3>
+      <div className="form-group-card">
+        <h3 className="form-group-title">Health Background</h3>
 
-        <div className="clinical-grid">
-          <div className="clinical-field">
-            <label htmlFor="chronicConditions" className="clinical-label">
+        <div className="form-grid">
+          <div className="form-field">
+            <label htmlFor="chronicConditions" className="form-label">
               Chronic Conditions
             </label>
             <textarea
               id="chronicConditions"
               name="chronicConditions"
-              className="clinical-textarea"
+              className="form-textarea"
               placeholder="Hypertension, Diabetes, Asthma, etc."
               value={formData.chronicConditions}
               onChange={(e) => onFieldChange('chronicConditions', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="pastSurgeries" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="pastSurgeries" className="form-label">
               Past Surgeries / Hospitalizations
             </label>
             <textarea
               id="pastSurgeries"
               name="pastSurgeries"
-              className="clinical-textarea"
+              className="form-textarea"
               placeholder="Procedure and year, or None"
               value={formData.pastSurgeries}
               onChange={(e) => onFieldChange('pastSurgeries', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field clinical-field-full">
-            <label htmlFor="familyHistory" className="clinical-label">
+          <div className="form-field form-field-full">
+            <label htmlFor="familyHistory" className="form-label">
               Family Medical History
             </label>
             <input
               id="familyHistory"
               name="familyHistory"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="Optional"
               value={formData.familyHistory}
               onChange={(e) => onFieldChange('familyHistory', e.target.value)}
@@ -182,18 +197,18 @@ export function ClinicalSnapshotSection({ formData, errors, onFieldChange }) {
         </div>
       </div>
 
-      <div className="clinical-block">
-        <h3 className="clinical-block-title">Lifestyle &amp; Baseline</h3>
+      <div className="form-group-card">
+        <h3 className="form-group-title">Lifestyle &amp; Baseline</h3>
 
-        <div className="clinical-grid">
-          <div className="clinical-field">
-            <label htmlFor="smokingStatus" className="clinical-label">
+        <div className="form-grid">
+          <div className="form-field">
+            <label htmlFor="smokingStatus" className="form-label">
               Smoking / Vaping
             </label>
             <select
               id="smokingStatus"
               name="smokingStatus"
-              className="clinical-select"
+              className="form-select"
               value={formData.smokingStatus}
               onChange={(e) => onFieldChange('smokingStatus', e.target.value)}
             >
@@ -204,14 +219,14 @@ export function ClinicalSnapshotSection({ formData, errors, onFieldChange }) {
             </select>
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="alcoholUse" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="alcoholUse" className="form-label">
               Alcohol Use
             </label>
             <select
               id="alcoholUse"
               name="alcoholUse"
-              className="clinical-select"
+              className="form-select"
               value={formData.alcoholUse}
               onChange={(e) => onFieldChange('alcoholUse', e.target.value)}
             >
@@ -222,30 +237,30 @@ export function ClinicalSnapshotSection({ formData, errors, onFieldChange }) {
             </select>
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="pregnancyMenstrualStatus" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="pregnancyMenstrualStatus" className="form-label">
               Pregnancy / Menstrual Status
             </label>
             <input
               id="pregnancyMenstrualStatus"
               name="pregnancyMenstrualStatus"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="If applicable"
               value={formData.pregnancyMenstrualStatus}
               onChange={(e) => onFieldChange('pregnancyMenstrualStatus', e.target.value)}
             />
           </div>
 
-          <div className="clinical-field">
-            <label htmlFor="mobilitySensoryAids" className="clinical-label">
+          <div className="form-field">
+            <label htmlFor="mobilitySensoryAids" className="form-label">
               Mobility / Sensory Aids
             </label>
             <input
               id="mobilitySensoryAids"
               name="mobilitySensoryAids"
               type="text"
-              className="clinical-input"
+              className="form-input"
               placeholder="Eyeglasses, hearing aid, etc."
               value={formData.mobilitySensoryAids}
               onChange={(e) => onFieldChange('mobilitySensoryAids', e.target.value)}

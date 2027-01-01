@@ -59,24 +59,6 @@
   color: var(--text-main);
 }
 
-.records-allergy-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--white);
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text-main);
-  cursor: pointer;
-}
-
-.records-allergy-toggle input {
-  accent-color: var(--danger);
-}
-
 .records-empty-box {
   text-align: center;
   padding: 40px 16px;
@@ -147,16 +129,6 @@
   font-size: 0.74rem;
   color: var(--text-muted);
   margin-top: 2px;
-}
-
-.records-allergy-tag {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background-color: var(--danger-soft);
-  color: var(--danger);
-  border: 1px solid var(--danger-border);
 }
 
 .records-actions-cell {

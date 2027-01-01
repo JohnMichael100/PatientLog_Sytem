@@ -1,27 +1,15 @@
 /**
- * ============================================================================
- * PatientRecord Class (OOP Data Model)
- * ============================================================================
  * Represents a single patient's complete healthcare intake record.
- * Keeping all fields, default values, calculations, Google-Forms-style
- * section definitions, and Excel formatting inside this class ensures one
- * single source of truth across the UI and Excel export engine.
+ * Serves as the single source of truth for field defaults, calculations,
+ * form section structure, and Excel row formatting.
  */
 export class PatientRecord {
-  /**
-   * Constructor initializes a PatientRecord instance.
-   * If 'data' is passed, it copies those values; otherwise it uses clean defaults.
-   *
-   * @param {Object} data - Optional initial values for the patient record
-   */
   constructor(data = {}) {
-    // System metadata fields
+    // Metadata
     this.id = data.id || PatientRecord.generateId();
     this.createdAt = data.createdAt || PatientRecord.formatGoogleTimestamp(new Date());
 
-    // ------------------------------------------------------------------------
-    // SECTION 1: Identity & Contact Details
-    // ------------------------------------------------------------------------
+    // Section 1: Identity & Contact
     this.fullLegalName = data.fullLegalName || '';
     this.dateOfBirth = data.dateOfBirth || '';
     this.age = data.age || '';
@@ -34,9 +22,7 @@ export class PatientRecord {
     this.preferredLanguage = data.preferredLanguage || '';
     this.communicationNeeds = data.communicationNeeds || '';
 
-    // ------------------------------------------------------------------------
-    // SECTION 2: Emergency & Coverage
-    // ------------------------------------------------------------------------
+    // Section 2: Emergency & Coverage
     this.emergencyContactName = data.emergencyContactName || '';
     this.emergencyContactRelationship = data.emergencyContactRelationship || '';
     this.emergencyContactPhone = data.emergencyContactPhone || '';
@@ -47,9 +33,8 @@ export class PatientRecord {
     this.consentToTreat = Boolean(data.consentToTreat);
     this.consentToShareRecords = Boolean(data.consentToShareRecords);
 
-    // ------------------------------------------------------------------------
-    // SECTION 3: Essential Clinical Snapshot
-    // ------------------------------------------------------------------------
+    // Section 3: Medical History
+    this.visitType = data.visitType || 'General Check-up';
     this.chiefComplaint = data.chiefComplaint || '';
     this.symptomDuration = data.symptomDuration || '';
     this.referralDetails = data.referralDetails || '';
@@ -64,25 +49,10 @@ export class PatientRecord {
     this.alcoholUse = data.alcoholUse || 'None';
     this.pregnancyMenstrualStatus = data.pregnancyMenstrualStatus || 'Not Applicable';
     this.mobilitySensoryAids = data.mobilitySensoryAids || '';
-
-    // ------------------------------------------------------------------------
-    // SECTION 4: Medical Check-up, Vitals & Other Needs
-    // ------------------------------------------------------------------------
-    this.visitType = data.visitType || 'General Check-up';
-    this.bloodPressure = data.bloodPressure || '';
-    this.heartRate = data.heartRate || '';
-    this.temperatureCelsius = data.temperatureCelsius || '';
-    this.heightCm = data.heightCm || '';
-    this.weightKg = data.weightKg || '';
-    this.bmi = data.bmi || '';
-    this.otherMedicalNeeds = data.otherMedicalNeeds || '';
   }
 
   /**
    * Formats a Date like Google Forms ("M/D/YYYY HH:MM:SS").
-   *
-   * @param {Date} dateObj
-   * @returns {string}
    */
   static formatGoogleTimestamp(dateObj = new Date()) {
     const month = dateObj.getMonth() + 1;
@@ -95,9 +65,7 @@ export class PatientRecord {
   }
 
   /**
-   * Generates a simple, unique Patient Record ID (e.g., PAT-2026-4821).
-   *
-   * @returns {string} Unique patient record ID
+   * Generates a unique Patient Record ID (e.g., PAT-2027-4821).
    */
   static generateId() {
     const year = new Date().getFullYear();
@@ -106,180 +74,35 @@ export class PatientRecord {
   }
 
   /**
-   * Calculates age in years based on a YYYY-MM-DD date of birth string.
-   *
-   * @param {string} dobString - Date of birth in YYYY-MM-DD format
-   * @returns {string} Calculated age as a string, or empty string if invalid
+   * Calculates age in years from a YYYY-MM-DD date string.
    */
   static calculateAgeFromDOB(dobString) {
-    if (!dobString) {
-      return '';
-    }
+    if (!dobString) return '';
 
     const birthDate = new Date(dobString);
+    if (isNaN(birthDate.getTime())) return '';
+
     const today = new Date();
-
-    if (isNaN(birthDate.getTime())) {
-      return '';
-    }
-
-    let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+    let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
 
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      calculatedAge -= 1;
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age -= 1;
     }
 
-    if (calculatedAge < 0) {
-      return '0';
-    }
-
-    return String(calculatedAge);
+    return age < 0 ? '0' : String(age);
   }
 
   /**
-   * Calculates Body Mass Index (BMI) from height (cm) and weight (kg).
-   *
-   * @param {string|number} heightCm - Height in centimeters
-   * @param {string|number} weightKg - Weight in kilograms
-   * @returns {string} Formatted BMI value with category, or empty string
-   */
-  static calculateBMI(heightCm, weightKg) {
-    const height = parseFloat(heightCm);
-    const weight = parseFloat(weightKg);
-
-    if (!height || !weight || height <= 0 || weight <= 0) {
-      return '';
-    }
-
-    const heightMeters = height / 100;
-    const bmiValue = weight / (heightMeters * heightMeters);
-    const roundedBmi = bmiValue.toFixed(1);
-
-    let category = 'Normal';
-    if (bmiValue < 18.5) {
-      category = 'Underweight';
-    } else if (bmiValue >= 25 && bmiValue < 30) {
-      category = 'Overweight';
-    } else if (bmiValue >= 30) {
-      category = 'Obese';
-    }
-
-    return `${roundedBmi} (${category})`;
-  }
-
-  /**
-   * Returns true if the patient has any reported drug/food/environmental allergy.
-   */
-  hasAllergyAlert() {
-    const check = (val) => {
-      if (!val) return false;
-      const cleaned = String(val).trim().toLowerCase();
-      return cleaned !== '' && cleaned !== 'none' && cleaned !== 'n/a' && cleaned !== 'nil';
-    };
-    return check(this.drugAllergies) || check(this.foodEnvAllergies);
-  }
-
-  /**
-   * Returns true if at least one core vital sign has been recorded.
-   */
-  hasVitalsRecorded() {
-    return Boolean(
-      (this.bloodPressure && this.bloodPressure.trim()) ||
-        (this.heartRate && String(this.heartRate).trim()) ||
-        (this.temperatureCelsius && String(this.temperatureCelsius).trim())
-    );
-  }
-
-  /**
-   * Computes section-by-section completion status for Patient Dashboard & Sidebar.
-   */
-  getCompletionSummary() {
-    const isFilled = (val) => Boolean(val && String(val).trim() !== '');
-
-    const identityRequired = [
-      isFilled(this.fullLegalName),
-      isFilled(this.dateOfBirth),
-      isFilled(this.sexGender),
-      isFilled(this.phoneNumber)
-    ];
-    const identityDone = identityRequired.every(Boolean);
-
-    const emergencyRequired = [
-      isFilled(this.emergencyContactName),
-      isFilled(this.emergencyContactPhone),
-      Boolean(this.consentToTreat)
-    ];
-    const emergencyDone = emergencyRequired.every(Boolean);
-
-    const clinicalRequired = [isFilled(this.chiefComplaint)];
-    const clinicalDone = clinicalRequired.every(Boolean);
-
-    const checkupFilledCount = [
-      isFilled(this.bloodPressure),
-      isFilled(this.heartRate),
-      isFilled(this.temperatureCelsius),
-      isFilled(this.heightCm),
-      isFilled(this.weightKg),
-      isFilled(this.otherMedicalNeeds)
-    ].filter(Boolean).length;
-    const checkupDone = checkupFilledCount >= 1;
-
-    const totalRequired = identityRequired.length + emergencyRequired.length + clinicalRequired.length;
-    const filledRequired =
-      identityRequired.filter(Boolean).length +
-      emergencyRequired.filter(Boolean).length +
-      clinicalRequired.filter(Boolean).length;
-
-    // Weight required fields as 85% and checkup/vitals as 15%
-    const requiredScore = (filledRequired / totalRequired) * 85;
-    const checkupScore = checkupDone ? 15 : 0;
-    const overallPercent = Math.round(requiredScore + checkupScore);
-
-    return {
-      overallPercent,
-      readyToSubmit: identityDone && emergencyDone && clinicalDone,
-      sections: {
-        identity: {
-          isComplete: identityDone,
-          filledCount: identityRequired.filter(Boolean).length,
-          totalRequired: identityRequired.length
-        },
-        emergency: {
-          isComplete: emergencyDone,
-          filledCount: emergencyRequired.filter(Boolean).length,
-          totalRequired: emergencyRequired.length
-        },
-        clinical: {
-          isComplete: clinicalDone,
-          filledCount: clinicalRequired.filter(Boolean).length,
-          totalRequired: clinicalRequired.length
-        },
-        checkup: {
-          isComplete: checkupDone,
-          filledCount: checkupFilledCount,
-          totalRequired: 0
-        }
-      }
-    };
-  }
-
-  /**
-   * Returns structured Google-Forms-style sections & question/response items.
-   * Shared by the Review UI, Staff Detail Modal, and ExcelExportService.
+   * Structured sections & questions shared by Review UI, Chart Modal, and Excel export.
    */
   getGoogleFormSections() {
     return [
       {
         id: 'identity',
         sectionNumber: 1,
-        title: 'Section 1 of 4: Identity & Contact Details',
+        title: 'Section 1 of 3: Identity & Contact Details',
         shortTitle: 'Identity & Contact',
-        accentHex: '1D6FE2',
-        softFillHex: 'EBF3FE',
         questions: [
           { key: 'fullLegalName', label: 'Full Legal Name *', value: this.fullLegalName, required: true },
           { key: 'dateOfBirth', label: 'Date of Birth *', value: this.dateOfBirth, required: true },
@@ -297,10 +120,8 @@ export class PatientRecord {
       {
         id: 'emergency',
         sectionNumber: 2,
-        title: 'Section 2 of 4: Emergency Contact & Health Coverage',
+        title: 'Section 2 of 3: Emergency Contact & Health Coverage',
         shortTitle: 'Emergency & Coverage',
-        accentHex: '8B1A1A',
-        softFillHex: 'FDF2F2',
         questions: [
           { key: 'emergencyContactName', label: 'Emergency Contact Full Name *', value: this.emergencyContactName, required: true },
           { key: 'emergencyContactRelationship', label: 'Relationship to Patient', value: this.emergencyContactRelationship },
@@ -327,13 +148,12 @@ export class PatientRecord {
         ]
       },
       {
-        id: 'clinical',
+        id: 'medical',
         sectionNumber: 3,
-        title: 'Section 3 of 4: Essential Clinical Snapshot',
-        shortTitle: 'Clinical Snapshot',
-        accentHex: '0F3B75',
-        softFillHex: 'EDF4FC',
+        title: 'Section 3 of 3: Medical History',
+        shortTitle: 'Medical History',
         questions: [
+          { key: 'visitType', label: 'Visit Type', value: this.visitType },
           { key: 'chiefComplaint', label: "What's bothering you today? (Chief Complaint) *", value: this.chiefComplaint, required: true, multiline: true },
           { key: 'symptomDuration', label: 'How long has it lasted?', value: this.symptomDuration },
           { key: 'referralDetails', label: 'Referral Details', value: this.referralDetails },
@@ -349,40 +169,18 @@ export class PatientRecord {
           { key: 'pregnancyMenstrualStatus', label: 'Pregnancy / Menstrual Status', value: this.pregnancyMenstrualStatus },
           { key: 'mobilitySensoryAids', label: 'Mobility or Sensory Aids', value: this.mobilitySensoryAids }
         ]
-      },
-      {
-        id: 'checkup',
-        sectionNumber: 4,
-        title: 'Section 4 of 4: Medical Check-up, Vitals & Other Needs',
-        shortTitle: 'Check-up & Vitals',
-        accentHex: '0E7490',
-        softFillHex: 'ECFEFF',
-        questions: [
-          { key: 'visitType', label: 'Type of Medical Check-up / Visit', value: this.visitType },
-          { key: 'bloodPressure', label: 'Blood Pressure (mmHg)', value: this.bloodPressure },
-          { key: 'heartRate', label: 'Heart Rate (bpm)', value: this.heartRate },
-          { key: 'temperatureCelsius', label: 'Temperature (°C)', value: this.temperatureCelsius },
-          { key: 'heightCm', label: 'Height (cm)', value: this.heightCm },
-          { key: 'weightKg', label: 'Weight (kg)', value: this.weightKg },
-          { key: 'bmi', label: 'Calculated BMI', value: this.bmi },
-          { key: 'otherMedicalNeeds', label: 'Other Medical Needs, Lab Requests, or Notes', value: this.otherMedicalNeeds, multiline: true }
-        ]
       }
     ];
   }
 
   /**
-   * Converts this PatientRecord instance into a Google-Forms-style flat row
-   * object starting with Timestamp (just like Google Forms Sheets).
-   *
-   * @returns {Object} Flat object ready for Excel spreadsheet export
+   * Flattens this record into a Google-Forms-style row for Excel export.
    */
   toExcelRow() {
     return {
       'Timestamp': this.createdAt,
       'Record ID': this.id,
 
-      // Identity & Contact
       'Full Legal Name *': this.fullLegalName,
       'Date of Birth *': this.dateOfBirth,
       'Age': this.age,
@@ -395,7 +193,6 @@ export class PatientRecord {
       'Preferred Language': this.preferredLanguage,
       'Special Communication Needs': this.communicationNeeds,
 
-      // Emergency & Coverage
       'Emergency Contact Full Name *': this.emergencyContactName,
       'Relationship to Patient': this.emergencyContactRelationship,
       'Emergency Phone Number *': this.emergencyContactPhone,
@@ -406,7 +203,7 @@ export class PatientRecord {
       'Consent to Medical Evaluation & Treatment *': this.consentToTreat ? 'Yes' : 'No',
       'Billing & Insurance Sharing Consent': this.consentToShareRecords ? 'Yes' : 'No',
 
-      // Clinical Snapshot
+      'Visit Type': this.visitType,
       "What's bothering you today? (Chief Complaint) *": this.chiefComplaint,
       'How long has it lasted?': this.symptomDuration,
       'Referral Details': this.referralDetails,
@@ -420,25 +217,12 @@ export class PatientRecord {
       'Smoking / Vaping Status': this.smokingStatus,
       'Alcohol Use': this.alcoholUse,
       'Pregnancy / Menstrual Status': this.pregnancyMenstrualStatus,
-      'Mobility or Sensory Aids': this.mobilitySensoryAids,
-
-      // Check-up & Vitals
-      'Type of Medical Check-up / Visit': this.visitType,
-      'Blood Pressure (mmHg)': this.bloodPressure,
-      'Heart Rate (bpm)': this.heartRate,
-      'Temperature (°C)': this.temperatureCelsius,
-      'Height (cm)': this.heightCm,
-      'Weight (kg)': this.weightKg,
-      'Calculated BMI': this.bmi,
-      'Other Medical Needs / Notes': this.otherMedicalNeeds
+      'Mobility or Sensory Aids': this.mobilitySensoryAids
     };
   }
 
   /**
-   * Returns a pre-filled sample PatientRecord so developers or users
-   * can quickly test the form and Google-Form-style Excel export right away.
-   *
-   * @returns {PatientRecord} Populated sample patient record
+   * Returns a pre-filled sample PatientRecord for quick testing.
    */
   static createDemoRecord() {
     return new PatientRecord({
@@ -464,6 +248,7 @@ export class PatientRecord {
       consentToTreat: true,
       consentToShareRecords: true,
 
+      visitType: 'General Check-up',
       chiefComplaint: 'Mild recurring headaches and eye strain after computer work',
       symptomDuration: '2 weeks',
       referralDetails: 'Self-referred for annual wellness check',
@@ -477,16 +262,7 @@ export class PatientRecord {
       smokingStatus: 'Never Smoked',
       alcoholUse: 'Occasional (Social)',
       pregnancyMenstrualStatus: 'Not Pregnant / Regular Cycle',
-      mobilitySensoryAids: 'Prescription eyeglasses',
-
-      visitType: 'General Check-up',
-      bloodPressure: '118/76',
-      heartRate: '72',
-      temperatureCelsius: '36.6',
-      heightCm: '162',
-      weightKg: '56',
-      bmi: PatientRecord.calculateBMI('162', '56'),
-      otherMedicalNeeds: 'Requesting routine CBC and blood sugar lab clearance'
+      mobilitySensoryAids: 'Prescription eyeglasses'
     });
   }
 }

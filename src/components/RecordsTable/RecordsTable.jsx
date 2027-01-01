@@ -2,13 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { PatientRecord } from '../../models/PatientRecord';
 import './RecordsTable.css';
 
-/**
- * ============================================================================
- * RecordsTable Component (Medical Staff Patient Directory)
- * ============================================================================
- * Clean, searchable, filterable patient directory with View, Edit, Export,
- * and Delete actions. Clicking View opens the root-level PatientChartModal.
- */
 export function RecordsTable({
   records,
   onInspectPatient,
@@ -20,7 +13,6 @@ export function RecordsTable({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [visitFilter, setVisitFilter] = useState('ALL');
-  const [allergyOnly, setAllergyOnly] = useState(false);
 
   const normalizedRecords = useMemo(
     () => records.map((item) => new PatientRecord(item)),
@@ -36,7 +28,6 @@ export function RecordsTable({
     const q = searchQuery.trim().toLowerCase();
     return normalizedRecords.filter((patient) => {
       if (visitFilter !== 'ALL' && patient.visitType !== visitFilter) return false;
-      if (allergyOnly && !patient.hasAllergyAlert()) return false;
       if (!q) return true;
       return (
         (patient.fullLegalName || '').toLowerCase().includes(q) ||
@@ -45,7 +36,7 @@ export function RecordsTable({
         (patient.chiefComplaint || '').toLowerCase().includes(q)
       );
     });
-  }, [normalizedRecords, searchQuery, visitFilter, allergyOnly]);
+  }, [normalizedRecords, searchQuery, visitFilter]);
 
   return (
     <section className="records-section" aria-labelledby="records-heading">
@@ -92,15 +83,6 @@ export function RecordsTable({
               </option>
             ))}
           </select>
-
-          <label className="records-allergy-toggle">
-            <input
-              type="checkbox"
-              checked={allergyOnly}
-              onChange={(e) => setAllergyOnly(e.target.checked)}
-            />
-            <span>Allergy Alerts</span>
-          </label>
         </div>
       )}
 
@@ -120,7 +102,6 @@ export function RecordsTable({
             onClick={() => {
               setSearchQuery('');
               setVisitFilter('ALL');
-              setAllergyOnly(false);
             }}
           >
             Reset Filters
@@ -149,9 +130,6 @@ export function RecordsTable({
                   <td>
                     <div className="records-name-row">
                       <strong>{patient.fullLegalName || 'Unnamed'}</strong>
-                      {patient.hasAllergyAlert() && (
-                        <span className="records-allergy-tag">Allergy</span>
-                      )}
                     </div>
                     <div className="records-sub">{patient.phoneNumber}</div>
                   </td>

@@ -1,20 +1,15 @@
 import React from 'react';
 import './PatientReviewSection.css';
 
-/**
- * ============================================================================
- * PatientReviewSection Component (Step 5: Review & Submit)
- * ============================================================================
- * Compact summary of entered intake responses with per-section edit links.
- */
 export function PatientReviewSection({
   formData,
   errors,
   submittedRecord,
   isEditingExisting,
+  canFinishForm,
   onEditSection,
+  onSaveCopy,
   onRequestSubmit,
-  onRequestSubmitAndExport,
   onStartNew,
   onSwitchToStaff
 }) {
@@ -25,7 +20,7 @@ export function PatientReviewSection({
     return (
       <section className="review-section" aria-live="polite">
         <div className="review-done-card">
-          <h2 className="review-done-title">Record Saved</h2>
+          <h2 className="review-done-title">Form Submitted</h2>
           <p className="review-done-meta">
             {submittedRecord.fullLegalName} &bull; {submittedRecord.id}
           </p>
@@ -34,9 +29,9 @@ export function PatientReviewSection({
             <button
               type="button"
               className="btn-primary"
-              onClick={() => onRequestSubmitAndExport(submittedRecord)}
+              onClick={() => onSaveCopy(submittedRecord)}
             >
-              Download Excel (.xlsx)
+              Save a Copy (.xlsx)
             </button>
             <button
               type="button"
@@ -62,7 +57,7 @@ export function PatientReviewSection({
     <section className="review-section" aria-labelledby="review-heading">
       <div className="review-header">
         <h2 id="review-heading" className="review-title">
-          5. Review &amp; Submit
+          4. Review &amp; Submit
         </h2>
       </div>
 
@@ -121,7 +116,7 @@ export function PatientReviewSection({
         <button
           type="button"
           className="btn-secondary"
-          onClick={() => onEditSection('checkup')}
+          onClick={() => onEditSection('medical')}
         >
           Back
         </button>
@@ -129,18 +124,30 @@ export function PatientReviewSection({
         <div className="review-submit-right">
           <button
             type="button"
-            className="btn-primary"
-            onClick={onRequestSubmit}
+            className="btn-secondary"
+            disabled={!canFinishForm}
+            title={
+              canFinishForm
+                ? 'Download your own Excel copy of this form'
+                : 'Complete the entire form to save a copy'
+            }
+            onClick={() => onSaveCopy()}
           >
-            {isEditingExisting ? 'Update Record' : 'Submit Record'}
+            Save a Copy
           </button>
 
           <button
             type="button"
-            className="btn-secondary"
-            onClick={() => onRequestSubmitAndExport()}
+            className="btn-primary"
+            disabled={!canFinishForm}
+            title={
+              canFinishForm
+                ? 'Submit completed intake form'
+                : 'Complete the entire form to submit'
+            }
+            onClick={onRequestSubmit}
           >
-            Save &amp; Export Excel
+            {isEditingExisting ? 'Update & Submit' : 'Submit'}
           </button>
         </div>
       </div>

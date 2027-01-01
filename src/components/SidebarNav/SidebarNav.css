@@ -1,9 +1,3 @@
-/* ============================================================================
- * SidebarNav.css
- * ============================================================================
- * Simple, flat sidebar on desktop; responsive scrollable tab bar on mobile.
- */
-
 .sidebar-nav {
   background-color: var(--white);
   border: 1px solid var(--border);
@@ -48,7 +42,7 @@
   white-space: nowrap;
 }
 
-.sidebar-item-btn:hover {
+.sidebar-item-btn:hover:not(:disabled) {
   background-color: var(--surface-hover);
 }
 
@@ -56,6 +50,14 @@
   background-color: var(--primary-soft);
   border-color: var(--primary-border);
   color: var(--primary);
+}
+
+.sidebar-item-btn.is-locked {
+  background-color: var(--surface-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-placeholder);
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 
 .sidebar-item-btn.has-error {
@@ -96,7 +98,11 @@
   border: 1px solid var(--danger-border);
 }
 
-/* Responsive horizontal tab strip on tablet/mobile */
+.sidebar-dot.dot-locked {
+  background-color: var(--border-subtle);
+  color: var(--text-placeholder);
+}
+
 @media (max-width: 900px) {
   .sidebar-nav {
     position: static;

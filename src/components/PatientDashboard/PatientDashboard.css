@@ -1,9 +1,3 @@
-/* ============================================================================
- * PatientDashboard.css
- * ============================================================================
- * Clean, simple, responsive patient home layout.
- */
-
 .patient-dash {
   padding: 24px;
 }
@@ -66,7 +60,7 @@
 
 .patient-sections-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 14px;
 }
 
@@ -82,9 +76,20 @@
   background-color: var(--white);
 }
 
-.patient-sec-card:hover {
+.patient-sec-card:hover:not(:disabled) {
   border-color: var(--primary);
   background-color: var(--surface-subtle);
+}
+
+.patient-sec-card.is-locked {
+  background-color: var(--surface-hover);
+  border: 1px dashed var(--border);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.patient-sec-card.is-locked .patient-sec-title {
+  color: var(--text-muted);
 }
 
 .patient-sec-top {
@@ -101,6 +106,9 @@
 }
 
 .patient-sec-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.74rem;
   font-weight: 600;
   padding: 2px 8px;
@@ -114,8 +122,9 @@
   border: 1px solid var(--success-border);
 }
 
-.patient-sec-status.is-pending {
-  background-color: var(--surface-hover);
+.patient-sec-status.is-pending,
+.patient-sec-status.is-locked {
+  background-color: var(--border-subtle);
   color: var(--text-muted);
 }
 
@@ -138,13 +147,20 @@
   font-weight: 600;
 }
 
+.patient-sec-locked-hint {
+  color: var(--text-placeholder);
+  font-weight: 500;
+}
+
+@media (max-width: 820px) {
+  .patient-sections-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 680px) {
   .patient-dash {
     padding: 18px 14px;
-  }
-
-  .patient-sections-grid {
-    grid-template-columns: 1fr;
   }
 
   .patient-top-actions {

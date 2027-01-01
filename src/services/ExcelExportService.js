@@ -2,23 +2,55 @@ import ExcelJS from 'exceljs';
 import swuLogoUrl from '../images/SWU_LOGO.png';
 import { PatientRecord } from '../models/PatientRecord';
 
+const PALETTE = {
+  navy: 'FF1B3A5C',
+  navyAlt: 'FF2C4A6E',
+  slateDark: 'FF334155',
+  text: 'FF182433',
+  muted: 'FF5A6A7B',
+  placeholder: 'FF94A3B8',
+  white: 'FFFFFFFF',
+  surfaceSubtle: 'FFF8FAFC',
+  headerSoft: 'FFEDF2F7',
+  border: 'FFD5DDE6',
+  borderSubtle: 'FFE6ECF2',
+  danger: 'FFB42318',
+  dangerSoft: 'FFFEF3F2',
+  success: 'FF067647',
+  successSoft: 'FFECFDF3'
+};
+
+const CENTERED_COLUMNS = new Set([
+  'Timestamp',
+  'Record ID',
+  'Date of Birth *',
+  'Age',
+  'Sex / Gender *',
+  'Consent to Medical Evaluation & Treatment *',
+  'Billing & Insurance Sharing Consent'
+]);
+
+const ALLERGY_COLUMNS = new Set([
+  'Drug / Medication Allergies',
+  'Food, Latex, or Environmental Allergies',
+  'Allergy Reactions'
+]);
+
+const CONSENT_COLUMNS = new Set([
+  'Consent to Medical Evaluation & Treatment *',
+  'Billing & Insurance Sharing Consent'
+]);
+
+const solidFill = (argb) => ({
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb }
+});
+
 /**
- * ============================================================================
- * ExcelExportService Class (OOP Service — Powered by ExcelJS)
- * ============================================================================
- * Generates clean, professional Google Forms-style Microsoft Excel (.xlsx)
- * files using a restrained clinical navy & neutral slate palette.
- *
- *  - Single Patient Export:
- *      1. "Individual Form View" — Printable Google Form-style response sheet
- *         with embedded SWU PHINMA logo, section banners, checkboxes (☑/☐),
- *         and subtle allergy highlighting.
- *      2. "Form Responses 1" — Classic Google Forms linked spreadsheet table.
- *
- *  - All Records Export:
- *      1. "Form Responses 1" — Timestamp-first response sheet with frozen
- *         headers, AutoFilters, and clean borders.
- *      2. "Form Summary" — Live Excel formula analytics (COUNTA, COUNTIF, %).
+ * Generates Google Forms-style Microsoft Excel (.xlsx) workbooks via ExcelJS.
+ *  - Single patient: "Individual Form View" + "Form Responses 1"
+ *  - Multiple patients: "Form Responses 1" + "Form Summary" (live formulas)
  */
 export class ExcelExportService {
   async exportSingleRecord(patientRecord) {
@@ -26,8 +58,7 @@ export class ExcelExportService {
     const safeName = (record.fullLegalName || 'Patient')
       .trim()
       .replace(/[^a-zA-Z0-9]/g, '_');
-    const dateStamp = this.getTodayDateStamp();
-    const fileName = `SWU_CareTrack_Form_${safeName}_${dateStamp}.xlsx`;
+    const fileName = `SWU_CareTrack_Form_${safeName}_${this.getTodayDateStamp()}.xlsx`;
 
     const workbook = this.createStyledWorkbook();
     const logoImageId = await this.tryAddLogoImage(workbook);
@@ -39,13 +70,10 @@ export class ExcelExportService {
   }
 
   async exportMultipleRecords(recordsList) {
-    if (!recordsList || recordsList.length === 0) {
-      return;
-    }
+    if (!recordsList || recordsList.length === 0) return;
 
     const records = recordsList.map((item) => new PatientRecord(item));
-    const dateStamp = this.getTodayDateStamp();
-    const fileName = `SWU_CareTrack_Form_Responses_${dateStamp}.xlsx`;
+    const fileName = `SWU_CareTrack_Form_Responses_${this.getTodayDateStamp()}.xlsx`;
 
     const workbook = this.createStyledWorkbook();
     const logoImageId = await this.tryAddLogoImage(workbook);
@@ -70,19 +98,13 @@ export class ExcelExportService {
       const response = await fetch(swuLogoUrl);
       if (!response.ok) return null;
       const arrayBuffer = await response.arrayBuffer();
-      return workbook.addImage({
-        buffer: arrayBuffer,
-        extension: 'png'
-      });
+      return workbook.addImage({ buffer: arrayBuffer, extension: 'png' });
     } catch (err) {
       console.warn('ExcelExportService: Logo could not be embedded.', err);
       return null;
     }
   }
 
-  /**
-   * Sheet: "Individual Form View" (clean Google Form layout)
-   */
   buildIndividualFormSheet(workbook, record, logoImageId) {
     const sheet = workbook.addWorksheet('Individual Form View', {
       views: [{ showGridLines: false }],
@@ -110,30 +132,17 @@ export class ExcelExportService {
       { key: 'answerB', width: 26 }
     ];
 
-    // Row 1: Subtle Navy Top Bar
     sheet.mergeCells('A1:D1');
-    sheet.getCell('A1').fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF1B3A5C' }
-    };
+    sheet.getCell('A1').fill = solidFill(PALETTE.navy);
     sheet.getRow(1).height = 8;
 
-    // Rows 2-5: Form Title Header Card
     sheet.mergeCells('A2:A5');
-    sheet.mergeCells('B2:C2');
-    sheet.mergeCells('B3:C3');
-    sheet.mergeCells('B4:C4');
-    sheet.mergeCells('B5:C5');
+    ['B2:C2', 'B3:C3', 'B4:C4', 'B5:C5'].forEach((range) => sheet.mergeCells(range));
 
     for (let r = 2; r <= 5; r++) {
       sheet.getRow(r).height = r === 2 ? 25 : 18;
       for (let c = 1; c <= 4; c++) {
-        sheet.getCell(r, c).fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFFFFFFF' }
-        };
+        sheet.getCell(r, c).fill = solidFill(PALETTE.white);
       }
     }
 
@@ -144,96 +153,78 @@ export class ExcelExportService {
       });
     }
 
-    const titleCell = sheet.getCell('B2');
-    titleCell.value = 'SWU PHINMA CareTrack — Patient Healthcare Intake Form';
-    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF182433' } };
-    titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
-
-    const subCell = sheet.getCell('B3');
-    subCell.value = 'Individual Form Response • Southwestern University PHINMA';
-    subCell.font = { name: 'Calibri', size: 10, color: { argb: 'FF5A6A7B' } };
-    subCell.alignment = { vertical: 'middle', horizontal: 'left' };
-
-    const patientLine = sheet.getCell('B4');
-    patientLine.value = `Patient: ${record.fullLegalName || 'Unnamed'}  |  Visit: ${record.visitType}`;
-    patientLine.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1B3A5C' } };
-    patientLine.alignment = { vertical: 'middle', horizontal: 'left' };
-
-    const reqLegend = sheet.getCell('B5');
-    reqLegend.value = '* Required field';
-    reqLegend.font = { name: 'Calibri', size: 9, color: { argb: 'FFB42318' } };
-    reqLegend.alignment = { vertical: 'middle', horizontal: 'left' };
-
-    const idLabel = sheet.getCell('D2');
-    idLabel.value = `Record ID: ${record.id}`;
-    idLabel.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1B3A5C' } };
-    idLabel.alignment = { vertical: 'middle', horizontal: 'right' };
-
-    const tsLabel = sheet.getCell('D3');
-    tsLabel.value = `Submitted: ${record.createdAt}`;
-    tsLabel.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF5A6A7B' } };
-    tsLabel.alignment = { vertical: 'middle', horizontal: 'right' };
-
-    const consentBadge = sheet.getCell('D4');
-    consentBadge.value = record.consentToTreat
-      ? '☑ Consent Verified'
-      : '☐ Consent Pending';
-    consentBadge.font = {
-      name: 'Calibri',
-      size: 9.5,
+    this.setStyledCell(sheet, 'B2', 'SWU PHINMA CareTrack — Patient Healthcare Intake Form', {
+      size: 14,
       bold: true,
-      color: { argb: record.consentToTreat ? 'FF067647' : 'FFB42318' }
-    };
-    consentBadge.alignment = { vertical: 'middle', horizontal: 'right' };
+      color: PALETTE.text
+    });
+    this.setStyledCell(sheet, 'B3', 'Individual Form Response • Southwestern University PHINMA', {
+      size: 10,
+      color: PALETTE.muted
+    });
+    this.setStyledCell(
+      sheet,
+      'B4',
+      `Patient: ${record.fullLegalName || 'Unnamed'}  |  Visit: ${record.visitType}`,
+      { size: 10, bold: true, color: PALETTE.navy }
+    );
+    this.setStyledCell(sheet, 'B5', '* Required field', { size: 9, color: PALETTE.danger });
 
-    this.applyBoxBorder(sheet, 2, 5, 1, 4, 'FFD5DDE6');
+    this.setStyledCell(sheet, 'D2', `Record ID: ${record.id}`, {
+      size: 10,
+      bold: true,
+      color: PALETTE.navy,
+      horizontal: 'right'
+    });
+    this.setStyledCell(sheet, 'D3', `Submitted: ${record.createdAt}`, {
+      size: 9.5,
+      color: PALETTE.muted,
+      horizontal: 'right'
+    });
+    this.setStyledCell(
+      sheet,
+      'D4',
+      record.consentToTreat ? '☑ Consent Verified' : '☐ Consent Pending',
+      {
+        size: 9.5,
+        bold: true,
+        color: record.consentToTreat ? PALETTE.success : PALETTE.danger,
+        horizontal: 'right'
+      }
+    );
+
+    this.applyBoxBorder(sheet, 2, 5, 1, 4, PALETTE.border);
     sheet.getRow(6).height = 10;
 
     let currentRow = 7;
     let questionCounter = 1;
-    const sections = record.getGoogleFormSections();
 
-    sections.forEach((section) => {
-      // Uniform Navy Section Header Banner
+    record.getGoogleFormSections().forEach((section) => {
       sheet.mergeCells(currentRow, 1, currentRow, 4);
       const secCell = sheet.getCell(currentRow, 1);
       secCell.value = `  ${section.title.toUpperCase()}`;
-      secCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      secCell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FF1B3A5C' }
-      };
+      secCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: PALETTE.white } };
+      secCell.fill = solidFill(PALETTE.navy);
       secCell.alignment = { vertical: 'middle', horizontal: 'left' };
       sheet.getRow(currentRow).height = 24;
       currentRow += 1;
 
-      // Sub-Header Row
       sheet.mergeCells(currentRow, 3, currentRow, 4);
-      const hNum = sheet.getCell(currentRow, 1);
-      const hQ = sheet.getCell(currentRow, 2);
-      const hA = sheet.getCell(currentRow, 3);
-      hNum.value = '#';
-      hQ.value = 'Question';
-      hA.value = 'Response';
-
-      [hNum, hQ, hA, sheet.getCell(currentRow, 4)].forEach((cell, idx) => {
-        cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF182433' } };
-        cell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFEDF2F7' }
-        };
-        cell.alignment = {
-          vertical: 'middle',
-          horizontal: idx === 0 ? 'center' : 'left'
-        };
-        cell.border = this.thinBorder('FFD5DDE6');
+      const subHeaders = ['#', 'Question', 'Response'];
+      subHeaders.forEach((text, i) => {
+        sheet.getCell(currentRow, i + 1).value = text;
       });
+
+      for (let c = 1; c <= 4; c++) {
+        const cell = sheet.getCell(currentRow, c);
+        cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: PALETTE.text } };
+        cell.fill = solidFill(PALETTE.headerSoft);
+        cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'center' : 'left' };
+        cell.border = this.thinBorder(PALETTE.border);
+      }
       sheet.getRow(currentRow).height = 20;
       currentRow += 1;
 
-      // Question & Response Rows
       section.questions.forEach((q) => {
         sheet.mergeCells(currentRow, 3, currentRow, 4);
 
@@ -251,25 +242,21 @@ export class ExcelExportService {
         const cAnswerRight = sheet.getCell(currentRow, 4);
 
         cNum.value = questionCounter;
-        cNum.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF5A6A7B' } };
+        cNum.font = { name: 'Calibri', size: 9.5, color: { argb: PALETTE.muted } };
         cNum.alignment = { vertical: 'middle', horizontal: 'center' };
-        cNum.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-        cNum.border = this.thinBorder('FFE6ECF2');
+        cNum.fill = solidFill(PALETTE.surfaceSubtle);
+        cNum.border = this.thinBorder(PALETTE.borderSubtle);
 
         cLabel.value = q.label;
         cLabel.font = {
           name: 'Calibri',
           size: 10,
           bold: true,
-          color: { argb: isAllergyFlag ? 'FFB42318' : 'FF182433' }
+          color: { argb: isAllergyFlag ? PALETTE.danger : PALETTE.text }
         };
         cLabel.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-        cLabel.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: isAllergyFlag ? 'FFFEF3F2' : 'FFF8FAFC' }
-        };
-        cLabel.border = this.thinBorder('FFE6ECF2');
+        cLabel.fill = solidFill(isAllergyFlag ? PALETTE.dangerSoft : PALETTE.surfaceSubtle);
+        cLabel.border = this.thinBorder(PALETTE.borderSubtle);
 
         cAnswer.value = isEmpty ? '—' : rawVal;
         cAnswer.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
@@ -279,26 +266,22 @@ export class ExcelExportService {
             name: 'Calibri',
             size: 10,
             bold: true,
-            color: { argb: q.checked ? 'FF067647' : 'FFB42318' }
+            color: { argb: q.checked ? PALETTE.success : PALETTE.danger }
           };
-          cAnswer.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: q.checked ? 'FFECFDF3' : 'FFFEF3F2' }
-          };
+          cAnswer.fill = solidFill(q.checked ? PALETTE.successSoft : PALETTE.dangerSoft);
         } else if (isAllergyFlag) {
-          cAnswer.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB42318' } };
-          cAnswer.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3F2' } };
+          cAnswer.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.danger } };
+          cAnswer.fill = solidFill(PALETTE.dangerSoft);
         } else if (isEmpty) {
-          cAnswer.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF94A3B8' } };
-          cAnswer.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+          cAnswer.font = { name: 'Calibri', size: 9.5, color: { argb: PALETTE.placeholder } };
+          cAnswer.fill = solidFill(PALETTE.white);
         } else {
-          cAnswer.font = { name: 'Calibri', size: 10, color: { argb: 'FF182433' } };
-          cAnswer.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+          cAnswer.font = { name: 'Calibri', size: 10, color: { argb: PALETTE.text } };
+          cAnswer.fill = solidFill(PALETTE.white);
         }
 
-        cAnswer.border = this.thinBorder('FFE6ECF2');
-        cAnswerRight.border = this.thinBorder('FFE6ECF2');
+        cAnswer.border = this.thinBorder(PALETTE.borderSubtle);
+        cAnswerRight.border = this.thinBorder(PALETTE.borderSubtle);
 
         const lineEstimate = Math.max(
           Math.ceil(q.label.length / 36),
@@ -316,9 +299,6 @@ export class ExcelExportService {
     });
   }
 
-  /**
-   * Sheet: "Form Responses 1" (Google Forms linked spreadsheet layout)
-   */
   buildFormResponsesSheet(workbook, records) {
     const sheet = workbook.addWorksheet('Form Responses 1', {
       views: [{ state: 'frozen', xSplit: 3, ySplit: 2, showGridLines: true }],
@@ -334,13 +314,11 @@ export class ExcelExportService {
     const rowObjects = records.map((rec) => rec.toExcelRow());
     const headers = Object.keys(rowObjects[0]);
 
-    // Restrained Navy & Slate Section Super-Headers
     const superGroups = [
-      { label: 'SUBMISSION', startCol: 1, endCol: 2, fill: 'FF334155' },
-      { label: '1. IDENTITY & CONTACT', startCol: 3, endCol: 13, fill: 'FF1B3A5C' },
-      { label: '2. EMERGENCY & COVERAGE', startCol: 14, endCol: 22, fill: 'FF2C4A6E' },
-      { label: '3. CLINICAL SNAPSHOT', startCol: 23, endCol: 36, fill: 'FF1B3A5C' },
-      { label: '4. CHECK-UP & VITALS', startCol: 37, endCol: 44, fill: 'FF2C4A6E' }
+      { label: 'SUBMISSION', startCol: 1, endCol: 2, fill: PALETTE.slateDark },
+      { label: '1. IDENTITY & CONTACT', startCol: 3, endCol: 13, fill: PALETTE.navy },
+      { label: '2. EMERGENCY & COVERAGE', startCol: 14, endCol: 22, fill: PALETTE.navyAlt },
+      { label: '3. MEDICAL HISTORY', startCol: 23, endCol: headers.length, fill: PALETTE.navy }
     ];
 
     sheet.getRow(1).height = 23;
@@ -348,33 +326,27 @@ export class ExcelExportService {
       sheet.mergeCells(1, grp.startCol, 1, grp.endCol);
       const cell = sheet.getCell(1, grp.startCol);
       cell.value = grp.label;
-      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: grp.fill } };
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.white } };
+      cell.fill = solidFill(grp.fill);
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
       for (let c = grp.startCol; c <= grp.endCol; c++) {
-        sheet.getCell(1, c).border = this.thinBorder('FFFFFFFF');
+        sheet.getCell(1, c).border = this.thinBorder(PALETTE.white);
       }
     });
 
-    // Row 2: Question Headers
     const headerRow = sheet.getRow(2);
     headerRow.height = 34;
     headers.forEach((headerText, idx) => {
-      const colNum = idx + 1;
-      const cell = headerRow.getCell(colNum);
+      const cell = headerRow.getCell(idx + 1);
       cell.value = headerText;
-      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF182433' } };
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFEDF2F7' }
-      };
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.text } };
+      cell.fill = solidFill(PALETTE.headerSoft);
       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
       cell.border = {
-        top: { style: 'thin', color: { argb: 'FFD5DDE6' } },
-        left: { style: 'thin', color: { argb: 'FFD5DDE6' } },
-        right: { style: 'thin', color: { argb: 'FFD5DDE6' } },
-        bottom: { style: 'medium', color: { argb: 'FF1B3A5C' } }
+        top: { style: 'thin', color: { argb: PALETTE.border } },
+        left: { style: 'thin', color: { argb: PALETTE.border } },
+        right: { style: 'thin', color: { argb: PALETTE.border } },
+        bottom: { style: 'medium', color: { argb: PALETTE.navy } }
       };
     });
 
@@ -383,83 +355,50 @@ export class ExcelExportService {
       to: { row: 2, column: headers.length }
     };
 
-    const centeredColumns = new Set([
-      'Timestamp',
-      'Record ID',
-      'Date of Birth *',
-      'Age',
-      'Sex / Gender *',
-      'Consent to Medical Evaluation & Treatment *',
-      'Billing & Insurance Sharing Consent',
-      'Blood Pressure (mmHg)',
-      'Heart Rate (bpm)',
-      'Temperature (°C)',
-      'Height (cm)',
-      'Weight (kg)',
-      'Calculated BMI'
-    ]);
-
-    const allergyColumns = new Set([
-      'Drug / Medication Allergies',
-      'Food, Latex, or Environmental Allergies',
-      'Allergy Reactions'
-    ]);
-
-    const consentColumns = new Set([
-      'Consent to Medical Evaluation & Treatment *',
-      'Billing & Insurance Sharing Consent'
-    ]);
-
     rowObjects.forEach((rowObj, rIndex) => {
-      const excelRowNum = rIndex + 3;
-      const excelRow = sheet.getRow(excelRowNum);
+      const excelRow = sheet.getRow(rIndex + 3);
       const isZebra = rIndex % 2 === 1;
       let maxLines = 1;
 
       headers.forEach((headerKey, cIdx) => {
-        const colNum = cIdx + 1;
-        const cell = excelRow.getCell(colNum);
+        const cell = excelRow.getCell(cIdx + 1);
         const val =
           rowObj[headerKey] !== undefined && rowObj[headerKey] !== null
             ? String(rowObj[headerKey])
             : '';
 
         cell.value = val;
-        cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF182433' } };
-        cell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: isZebra ? 'FFF8FAFC' : 'FFFFFFFF' }
-        };
+        cell.font = { name: 'Calibri', size: 10, color: { argb: PALETTE.text } };
+        cell.fill = solidFill(isZebra ? PALETTE.surfaceSubtle : PALETTE.white);
         cell.alignment = {
           vertical: 'middle',
-          horizontal: centeredColumns.has(headerKey) ? 'center' : 'left',
+          horizontal: CENTERED_COLUMNS.has(headerKey) ? 'center' : 'left',
           wrapText: true
         };
-        cell.border = this.thinBorder('FFE6ECF2');
+        cell.border = this.thinBorder(PALETTE.borderSubtle);
 
         if (headerKey === 'Full Legal Name *' || headerKey === 'Record ID') {
-          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1B3A5C' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.navy } };
         }
 
-        if (consentColumns.has(headerKey)) {
+        if (CONSENT_COLUMNS.has(headerKey)) {
           const isYes = val.toLowerCase() === 'yes';
           cell.font = {
             name: 'Calibri',
             size: 10,
             bold: true,
-            color: { argb: isYes ? 'FF067647' : 'FFB42318' }
+            color: { argb: isYes ? PALETTE.success : PALETTE.danger }
           };
         }
 
         if (
-          allergyColumns.has(headerKey) &&
+          ALLERGY_COLUMNS.has(headerKey) &&
           val.trim() !== '' &&
           val.trim().toLowerCase() !== 'none' &&
           val.trim().toLowerCase() !== 'n/a'
         ) {
-          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB42318' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3F2' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.danger } };
+          cell.fill = solidFill(PALETTE.dangerSoft);
         }
 
         const estLines = Math.ceil((val.length || 1) / 34);
@@ -481,9 +420,6 @@ export class ExcelExportService {
     });
   }
 
-  /**
-   * Sheet: "Form Summary" (live Excel formulas linked to Form Responses 1)
-   */
   buildFormSummarySheet(workbook, records, logoImageId) {
     const sheet = workbook.addWorksheet('Form Summary', {
       views: [{ showGridLines: false }],
@@ -496,35 +432,21 @@ export class ExcelExportService {
       }
     });
 
-    sheet.columns = [
-      { width: 11 },
-      { width: 38 },
-      { width: 16 },
-      { width: 16 }
-    ];
-
+    sheet.columns = [{ width: 11 }, { width: 38 }, { width: 16 }, { width: 16 }];
     const lastDataRow = records.length + 2;
+    const headers = Object.keys(records[0].toExcelRow());
+    const colLetterFor = (headerName) => this.columnIndexToLetter(headers.indexOf(headerName) + 1);
 
     sheet.mergeCells('A1:D1');
-    sheet.getCell('A1').fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF1B3A5C' }
-    };
+    sheet.getCell('A1').fill = solidFill(PALETTE.navy);
     sheet.getRow(1).height = 8;
 
     sheet.mergeCells('A2:A4');
-    sheet.mergeCells('B2:D2');
-    sheet.mergeCells('B3:D3');
-    sheet.mergeCells('B4:D4');
+    ['B2:D2', 'B3:D3', 'B4:D4'].forEach((range) => sheet.mergeCells(range));
     for (let r = 2; r <= 4; r++) {
       sheet.getRow(r).height = r === 2 ? 25 : 18;
       for (let c = 1; c <= 4; c++) {
-        sheet.getCell(r, c).fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFFFFFFF' }
-        };
+        sheet.getCell(r, c).fill = solidFill(PALETTE.white);
       }
     }
 
@@ -535,37 +457,47 @@ export class ExcelExportService {
       });
     }
 
-    sheet.getCell('B2').value = 'SWU PHINMA CareTrack — Form Responses Summary';
-    sheet.getCell('B2').font = { name: 'Calibri', size: 13.5, bold: true, color: { argb: 'FF182433' } };
-    sheet.getCell('B2').alignment = { vertical: 'middle', horizontal: 'left' };
-
-    sheet.getCell('B3').value = 'Linked to "Form Responses 1" via live Excel formulas';
-    sheet.getCell('B3').font = { name: 'Calibri', size: 10, color: { argb: 'FF5A6A7B' } };
-
-    sheet.getCell('B4').value = `Generated: ${PatientRecord.formatGoogleTimestamp(new Date())}`;
-    sheet.getCell('B4').font = { name: 'Calibri', size: 9.5, color: { argb: 'FF5A6A7B' } };
-    this.applyBoxBorder(sheet, 2, 4, 1, 4, 'FFD5DDE6');
+    this.setStyledCell(sheet, 'B2', 'SWU PHINMA CareTrack — Form Responses Summary', {
+      size: 13.5,
+      bold: true,
+      color: PALETTE.text
+    });
+    this.setStyledCell(sheet, 'B3', 'Linked to "Form Responses 1" via live Excel formulas', {
+      size: 10,
+      color: PALETTE.muted
+    });
+    this.setStyledCell(
+      sheet,
+      'B4',
+      `Generated: ${PatientRecord.formatGoogleTimestamp(new Date())}`,
+      { size: 9.5, color: PALETTE.muted }
+    );
+    this.applyBoxBorder(sheet, 2, 4, 1, 4, PALETTE.border);
 
     sheet.getRow(5).height = 12;
 
     const totalCellRef = 'C7';
-    this.writeSummaryTableHeader(sheet, 6, 'OVERVIEW', 'FF1B3A5C');
+    this.writeSummaryTableHeader(sheet, 6, 'OVERVIEW', PALETTE.navy);
+
+    const nameCol = colLetterFor('Full Legal Name *');
+    const treatConsentCol = colLetterFor('Consent to Medical Evaluation & Treatment *');
+    const shareConsentCol = colLetterFor('Billing & Insurance Sharing Consent');
 
     const kpiRows = [
       {
         label: 'Total Form Responses',
-        formula: `COUNTA('Form Responses 1'!C3:C${lastDataRow})`,
-        pctFormula: '1'
+        formula: `COUNTA('Form Responses 1'!${nameCol}3:${nameCol}${lastDataRow})`,
+        pctVal: 1
       },
       {
         label: 'Consent to Treatment Confirmed',
-        formula: `COUNTIF('Form Responses 1'!U3:U${lastDataRow},"Yes")`,
-        pctFormula: `IF(${totalCellRef}>0,C8/${totalCellRef},0)`
+        formula: `COUNTIF('Form Responses 1'!${treatConsentCol}3:${treatConsentCol}${lastDataRow},"Yes")`,
+        pctVal: { formula: `IF(${totalCellRef}>0,C8/${totalCellRef},0)` }
       },
       {
         label: 'Billing & Insurance Sharing Authorized',
-        formula: `COUNTIF('Form Responses 1'!V3:V${lastDataRow},"Yes")`,
-        pctFormula: `IF(${totalCellRef}>0,C9/${totalCellRef},0)`
+        formula: `COUNTIF('Form Responses 1'!${shareConsentCol}3:${shareConsentCol}${lastDataRow},"Yes")`,
+        pctVal: { formula: `IF(${totalCellRef}>0,C9/${totalCellRef},0)` }
       }
     ];
 
@@ -577,7 +509,7 @@ export class ExcelExportService {
         idx + 1,
         item.label,
         { formula: item.formula },
-        idx === 0 ? 1 : { formula: item.pctFormula },
+        item.pctVal,
         idx % 2 === 1
       );
       rowPtr += 1;
@@ -585,67 +517,70 @@ export class ExcelExportService {
 
     rowPtr += 1;
 
-    rowPtr = this.writeCategoryBreakdownTable(
-      sheet,
-      rowPtr,
-      'SEX / GENDER',
-      'FF1B3A5C',
-      'F',
-      lastDataRow,
-      totalCellRef,
-      ['Female', 'Male', 'Non-Binary', 'Prefer not to say']
-    );
+    const breakdowns = [
+      {
+        title: 'SEX / GENDER',
+        fill: PALETTE.navy,
+        col: colLetterFor('Sex / Gender *'),
+        categories: ['Female', 'Male', 'Non-Binary', 'Prefer not to say']
+      },
+      {
+        title: 'VISIT TYPE',
+        fill: PALETTE.navyAlt,
+        col: colLetterFor('Visit Type'),
+        categories: [
+          'General Check-up',
+          'Follow-up Consultation',
+          'Laboratory / Diagnostic Request',
+          'Vaccination / Immunization',
+          'Medical Certificate / Clearance',
+          'Urgent Care / Acute Symptoms'
+        ]
+      },
+      {
+        title: 'BILLING PREFERENCE',
+        fill: PALETTE.navy,
+        col: colLetterFor('Billing / Payment Preference'),
+        categories: [
+          'Self-Pay',
+          'PhilHealth',
+          'HMO / Private Insurance',
+          'HMO + PhilHealth',
+          'Company Sponsored'
+        ]
+      },
+      {
+        title: 'SMOKING / VAPING STATUS',
+        fill: PALETTE.navyAlt,
+        col: colLetterFor('Smoking / Vaping Status'),
+        categories: [
+          'Never Smoked',
+          'Former Smoker',
+          'Occasional Smoker / Vaper',
+          'Daily Smoker / Vaper'
+        ]
+      }
+    ];
 
-    rowPtr = this.writeCategoryBreakdownTable(
-      sheet,
-      rowPtr,
-      'VISIT / CHECK-UP TYPE',
-      'FF2C4A6E',
-      'AK',
-      lastDataRow,
-      totalCellRef,
-      [
-        'General Check-up',
-        'Follow-up Consultation',
-        'Laboratory / Diagnostic Request',
-        'Vaccination / Immunization',
-        'Medical Certificate / Clearance',
-        'Urgent Care / Acute Symptoms'
-      ]
-    );
+    breakdowns.forEach((group) => {
+      rowPtr = this.writeCategoryBreakdownTable(
+        sheet,
+        rowPtr,
+        group.title,
+        group.fill,
+        group.col,
+        lastDataRow,
+        totalCellRef,
+        group.categories
+      );
+    });
+  }
 
-    rowPtr = this.writeCategoryBreakdownTable(
-      sheet,
-      rowPtr,
-      'BILLING PREFERENCE',
-      'FF1B3A5C',
-      'T',
-      lastDataRow,
-      totalCellRef,
-      [
-        'Self-Pay',
-        'PhilHealth',
-        'HMO / Private Insurance',
-        'HMO + PhilHealth',
-        'Company Sponsored'
-      ]
-    );
-
-    this.writeCategoryBreakdownTable(
-      sheet,
-      rowPtr,
-      'SMOKING / VAPING STATUS',
-      'FF2C4A6E',
-      'AG',
-      lastDataRow,
-      totalCellRef,
-      [
-        'Never Smoked',
-        'Former Smoker',
-        'Occasional Smoker / Vaper',
-        'Daily Smoker / Vaper'
-      ]
-    );
+  setStyledCell(sheet, ref, value, { size = 10, bold = false, color = PALETTE.text, horizontal = 'left' }) {
+    const cell = sheet.getCell(ref);
+    cell.value = value;
+    cell.font = { name: 'Calibri', size, bold, color: { argb: color } };
+    cell.alignment = { vertical: 'middle', horizontal };
   }
 
   writeCategoryBreakdownTable(
@@ -667,12 +602,8 @@ export class ExcelExportService {
         r,
         idx + 1,
         cat,
-        {
-          formula: `COUNTIF('Form Responses 1'!${targetColLetter}3:${targetColLetter}${lastDataRow},"${cat}")`
-        },
-        {
-          formula: `IF(${totalCellRef}>0,C${r}/${totalCellRef},0)`
-        },
+        { formula: `COUNTIF('Form Responses 1'!${targetColLetter}3:${targetColLetter}${lastDataRow},"${cat}")` },
+        { formula: `IF(${totalCellRef}>0,C${r}/${totalCellRef},0)` },
         idx % 2 === 1
       );
       r += 1;
@@ -685,49 +616,35 @@ export class ExcelExportService {
   writeSummaryTableHeader(sheet, rowNum, title, fillHex) {
     const row = sheet.getRow(rowNum);
     row.height = 23;
-    const labels = ['#', title, 'Count', '% Share'];
-    labels.forEach((text, i) => {
+    ['#', title, 'Count', '% Share'].forEach((text, i) => {
       const cell = row.getCell(i + 1);
       cell.value = text;
-      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillHex } };
-      cell.alignment = {
-        vertical: 'middle',
-        horizontal: i === 1 ? 'left' : 'center'
-      };
-      cell.border = this.thinBorder('FFFFFFFF');
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.white } };
+      cell.fill = solidFill(fillHex);
+      cell.alignment = { vertical: 'middle', horizontal: i === 1 ? 'left' : 'center' };
+      cell.border = this.thinBorder(PALETTE.white);
     });
   }
 
   writeSummaryDataRow(sheet, rowNum, index, label, countVal, pctVal, isZebra) {
     const row = sheet.getRow(rowNum);
     row.height = 20;
-    const bg = isZebra ? 'FFF8FAFC' : 'FFFFFFFF';
+    const bg = isZebra ? PALETTE.surfaceSubtle : PALETTE.white;
 
-    const c1 = row.getCell(1);
-    const c2 = row.getCell(2);
-    const c3 = row.getCell(3);
-    const c4 = row.getCell(4);
-
-    c1.value = index;
-    c2.value = label;
-    c3.value = countVal;
-    c4.value = pctVal;
-    c4.numFmt = '0.0%';
-
-    [c1, c2, c3, c4].forEach((cell, i) => {
+    const values = [index, label, countVal, pctVal];
+    values.forEach((val, i) => {
+      const cell = row.getCell(i + 1);
+      cell.value = val;
+      if (i === 3) cell.numFmt = '0.0%';
       cell.font = {
         name: 'Calibri',
         size: 10,
         bold: i === 2,
-        color: { argb: i === 2 ? 'FF1B3A5C' : 'FF182433' }
+        color: { argb: i === 2 ? PALETTE.navy : PALETTE.text }
       };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
-      cell.alignment = {
-        vertical: 'middle',
-        horizontal: i === 1 ? 'left' : 'center'
-      };
-      cell.border = this.thinBorder('FFE6ECF2');
+      cell.fill = solidFill(bg);
+      cell.alignment = { vertical: 'middle', horizontal: i === 1 ? 'left' : 'center' };
+      cell.border = this.thinBorder(PALETTE.borderSubtle);
     });
   }
 
@@ -740,8 +657,7 @@ export class ExcelExportService {
     const edge = { style: 'thin', color: { argb: argbColor } };
     for (let r = r1; r <= r2; r++) {
       for (let c = c1; c <= c2; c++) {
-        const cell = sheet.getCell(r, c);
-        cell.border = {
+        sheet.getCell(r, c).border = {
           top: r === r1 ? edge : undefined,
           bottom: r === r2 ? edge : undefined,
           left: c === c1 ? edge : undefined,
@@ -765,6 +681,17 @@ export class ExcelExportService {
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
+  }
+
+  columnIndexToLetter(colIndex) {
+    let letter = '';
+    let n = colIndex;
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      letter = String.fromCharCode(65 + rem) + letter;
+      n = Math.floor((n - 1) / 26);
+    }
+    return letter;
   }
 
   getTodayDateStamp() {

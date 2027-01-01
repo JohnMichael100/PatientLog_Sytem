@@ -1,53 +1,27 @@
 import React from 'react';
 import swuLogo from '../../images/SWU_LOGO.png';
+import { PATIENT_INTAKE_STEPS } from '../../constants/intakeSteps';
+import { LockIcon } from '../LockIcon';
 import './PatientDashboard.css';
 
-/**
- * ============================================================================
- * PatientDashboard Component
- * ============================================================================
- * Simple, low-text patient home screen for starting or jumping to any
- * intake section.
- */
 export function PatientDashboard({
   formData,
-  completionSummary,
+  formProgress,
   sectionErrors,
   onNavigateSection,
   onFillDemo
 }) {
-  const { overallPercent, readyToSubmit, sections } = completionSummary;
+  const { overallPercent, canFinishForm, nextIncompleteStep, sections } = formProgress;
+  const formSteps = PATIENT_INTAKE_STEPS.filter((step) => step.id !== 'patient-review');
 
-  const sectionCards = [
-    {
-      id: 'identity',
-      title: '1. Identity & Contact',
-      info: sections.identity,
-      hasError: Boolean(sectionErrors?.identity)
-    },
-    {
-      id: 'emergency',
-      title: '2. Emergency & Coverage',
-      info: sections.emergency,
-      hasError: Boolean(sectionErrors?.emergency)
-    },
-    {
-      id: 'clinical',
-      title: '3. Clinical Snapshot',
-      info: sections.clinical,
-      hasError: Boolean(sectionErrors?.clinical)
-    },
-    {
-      id: 'checkup',
-      title: '4. Check-up & Vitals',
-      info: sections.checkup,
-      hasError: false
-    }
-  ];
+  const ctaLabel = canFinishForm
+    ? 'Review & Submit'
+    : overallPercent > 0
+    ? 'Continue Form'
+    : 'Start Form';
 
   return (
     <section className="patient-dash" aria-labelledby="patient-dash-title">
-      {/* Compact Header Row */}
       <div className="patient-top-card">
         <div className="patient-top-left">
           <img src={swuLogo} alt="SWU PHINMA Logo" className="patient-top-logo" />
@@ -65,15 +39,9 @@ export function PatientDashboard({
           <button
             type="button"
             className="btn-primary"
-            onClick={() =>
-              onNavigateSection(readyToSubmit ? 'patient-review' : 'identity')
-            }
+            onClick={() => onNavigateSection(nextIncompleteStep)}
           >
-            {readyToSubmit
-              ? 'Review & Submit'
-              : overallPercent > 0
-              ? 'Continue Form'
-              : 'Start Form'}
+            {ctaLabel}
           </button>
           <button
             type="button"
@@ -85,7 +53,6 @@ export function PatientDashboard({
         </div>
       </div>
 
-      {/* Simple Progress Bar */}
       <div className="patient-progress-bar" aria-label={`Form progress ${overallPercent}%`}>
         <div
           className="patient-progress-fill"
@@ -93,43 +60,53 @@ export function PatientDashboard({
         />
       </div>
 
-      {/* 4 Clean Section Cards */}
       <div className="patient-sections-grid">
-        {sectionCards.map((card) => {
-          const statusClass = card.hasError
+        {formSteps.map((step) => {
+          const info = sections[step.id];
+          const isLocked = !info.isUnlocked;
+          const hasError = Boolean(sectionErrors?.[step.id]);
+
+          const statusClass = isLocked
+            ? 'is-locked'
+            : hasError
             ? 'is-error'
-            : card.info.isComplete
+            : info.isComplete
             ? 'is-done'
             : 'is-pending';
 
-          const statusText = card.hasError
+          const statusText = isLocked
+            ? 'Locked'
+            : hasError
             ? 'Incomplete'
-            : card.info.isComplete
+            : info.isComplete
             ? 'Complete'
-            : card.id === 'checkup'
-            ? 'Optional'
             : 'Not started';
 
           return (
             <button
-              key={card.id}
+              key={step.id}
               type="button"
-              className="patient-sec-card"
-              onClick={() => onNavigateSection(card.id)}
+              disabled={isLocked}
+              title={isLocked ? 'Complete the previous step to unlock' : undefined}
+              className={`patient-sec-card ${isLocked ? 'is-locked' : ''}`}
+              onClick={() => onNavigateSection(step.id)}
             >
               <div className="patient-sec-top">
-                <span className="patient-sec-title">{card.title}</span>
+                <span className="patient-sec-title">{step.title}</span>
                 <span className={`patient-sec-status ${statusClass}`}>
+                  {isLocked && <LockIcon size={11} />}
                   {statusText}
                 </span>
               </div>
               <div className="patient-sec-bottom">
                 <span>
-                  {card.info.totalRequired > 0
-                    ? `${card.info.filledCount} / ${card.info.totalRequired} required`
-                    : `${card.info.filledCount} filled`}
+                  {info.totalRequired > 0
+                    ? `${info.filledCount} / ${info.totalRequired} required`
+                    : `${info.filledCount} filled`}
                 </span>
-                <span className="patient-sec-link">Open &rarr;</span>
+                <span className={isLocked ? 'patient-sec-locked-hint' : 'patient-sec-link'}>
+                  {isLocked ? 'Complete previous step' : 'Open →'}
+                </span>
               </div>
             </button>
           );

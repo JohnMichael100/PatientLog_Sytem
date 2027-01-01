@@ -38,7 +38,6 @@ export function PatientChartModal({
   }
 
   const record = new PatientRecord(patient);
-  const hasAllergy = record.hasAllergyAlert();
 
   return (
     <div
@@ -77,24 +76,6 @@ export function PatientChartModal({
             Exit &times;
           </button>
         </div>
-
-        {/* Clinical Allergy Warning Strip */}
-        {hasAllergy && (
-          <div className="chart-allergy-strip" role="alert">
-            <strong>Allergy Alert:</strong>{' '}
-            {[
-              record.drugAllergies && record.drugAllergies.toLowerCase() !== 'none'
-                ? `Drugs: ${record.drugAllergies}`
-                : '',
-              record.foodEnvAllergies && record.foodEnvAllergies.toLowerCase() !== 'none'
-                ? `Food/Env: ${record.foodEnvAllergies}`
-                : '',
-              record.allergyReactions ? `Reaction: ${record.allergyReactions}` : ''
-            ]
-              .filter(Boolean)
-              .join(' | ')}
-          </div>
-        )}
 
         {/* Scrollable Structured Record Body */}
         <div className="chart-body">

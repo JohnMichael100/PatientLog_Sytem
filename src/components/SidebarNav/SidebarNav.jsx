@@ -1,35 +1,22 @@
 import React from 'react';
+import { PATIENT_INTAKE_STEPS, STAFF_NAV_ITEMS } from '../../constants/intakeSteps';
+import { LockIcon } from '../LockIcon';
 import './SidebarNav.css';
 
-/**
- * ============================================================================
- * SidebarNav Component
- * ============================================================================
- * Clean, minimal vertical menu on desktop that collapses into a responsive
- * horizontal tab bar on tablet and mobile screens.
- */
 export function SidebarNav({
   activePortal,
   activeTab,
   onSelectTab,
   savedCount,
-  completionSummary,
+  formProgress,
   sectionErrors
 }) {
-  const isStaff = activePortal === 'staff';
-
-  if (isStaff) {
-    const staffItems = [
-      { id: 'staff-dashboard', label: 'Overview' },
-      { id: 'staff-records', label: 'Patient Records', badge: savedCount },
-      { id: 'staff-reports', label: 'Excel Export' }
-    ];
-
+  if (activePortal === 'staff') {
     return (
       <aside className="sidebar-nav" aria-label="Medical Staff Navigation">
         <div className="sidebar-heading">Medical Staff</div>
         <ul className="sidebar-list">
-          {staffItems.map((item) => (
+          {STAFF_NAV_ITEMS.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
@@ -37,8 +24,8 @@ export function SidebarNav({
                 onClick={() => onSelectTab(item.id)}
               >
                 <span>{item.label}</span>
-                {typeof item.badge === 'number' && (
-                  <span className="sidebar-badge">{item.badge}</span>
+                {item.showCount && (
+                  <span className="sidebar-badge">{savedCount}</span>
                 )}
               </button>
             </li>
@@ -48,35 +35,43 @@ export function SidebarNav({
     );
   }
 
-  const patientSteps = [
-    { id: 'patient-dashboard', label: 'Dashboard' },
-    { id: 'identity', label: '1. Identity & Contact', key: 'identity' },
-    { id: 'emergency', label: '2. Emergency & Coverage', key: 'emergency' },
-    { id: 'clinical', label: '3. Clinical Snapshot', key: 'clinical' },
-    { id: 'checkup', label: '4. Check-up & Vitals', key: 'checkup' },
-    { id: 'patient-review', label: '5. Review & Submit' }
+  const navItems = [
+    { id: 'patient-dashboard', label: 'Dashboard', isStep: false },
+    ...PATIENT_INTAKE_STEPS.map((step) => ({
+      id: step.id,
+      label: step.navLabel,
+      isStep: true
+    }))
   ];
 
   return (
     <aside className="sidebar-nav" aria-label="Patient Intake Navigation">
       <div className="sidebar-heading">Patient Portal</div>
       <ul className="sidebar-list">
-        {patientSteps.map((step) => {
-          const isActive = activeTab === step.id;
-          const isDone = step.key && completionSummary?.sections?.[step.key]?.isComplete;
-          const hasError = step.key && Boolean(sectionErrors?.[step.key]);
+        {navItems.map((item) => {
+          const isActive = activeTab === item.id;
+          const isUnlocked = Boolean(formProgress?.unlockedSteps?.[item.id]);
+          const isLocked = item.isStep && !isUnlocked;
+          const isDone = item.isStep && Boolean(formProgress?.sections?.[item.id]?.isComplete);
+          const hasError = item.isStep && Boolean(sectionErrors?.[item.id]);
 
           return (
-            <li key={step.id}>
+            <li key={item.id}>
               <button
                 type="button"
+                disabled={isLocked}
+                title={isLocked ? 'Complete previous step to unlock' : undefined}
                 className={`sidebar-item-btn ${isActive ? 'active' : ''} ${
-                  hasError ? 'has-error' : ''
-                }`}
-                onClick={() => onSelectTab(step.id)}
+                  isLocked ? 'is-locked' : ''
+                } ${hasError ? 'has-error' : ''}`}
+                onClick={() => onSelectTab(item.id)}
               >
-                <span>{step.label}</span>
-                {hasError ? (
+                <span>{item.label}</span>
+                {isLocked ? (
+                  <span className="sidebar-dot dot-locked" aria-label="Locked">
+                    <LockIcon size={11} />
+                  </span>
+                ) : hasError ? (
                   <span className="sidebar-dot dot-error" title="Missing required fields">
                     !
                   </span>

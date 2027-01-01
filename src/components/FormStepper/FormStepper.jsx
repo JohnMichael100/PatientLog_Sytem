@@ -1,43 +1,42 @@
 import React from 'react';
+import { PATIENT_INTAKE_STEPS } from '../../constants/intakeSteps';
+import { LockIcon } from '../LockIcon';
 import './FormStepper.css';
 
-/**
- * ============================================================================
- * FormStepper Component
- * ============================================================================
- * Compact horizontal step navigation bar for the intake form.
- */
-export function FormStepper({ activeTab, onSelectTab, completionSummary, sectionErrors }) {
-  const steps = [
-    { id: 'identity', num: 1, title: 'Identity', key: 'identity' },
-    { id: 'emergency', num: 2, title: 'Emergency', key: 'emergency' },
-    { id: 'clinical', num: 3, title: 'Clinical', key: 'clinical' },
-    { id: 'checkup', num: 4, title: 'Vitals', key: 'checkup' },
-    { id: 'patient-review', num: 5, title: 'Review', key: 'review' }
-  ];
-
+export function FormStepper({ activeTab, onSelectTab, formProgress, sectionErrors }) {
   return (
     <div className="form-stepper-bar" role="navigation" aria-label="Form Steps">
       <div className="form-stepper-list">
-        {steps.map((step) => {
+        {PATIENT_INTAKE_STEPS.map((step) => {
           const isActive = step.id === activeTab;
-          const isComplete =
-            step.key !== 'review' && completionSummary?.sections?.[step.key]?.isComplete;
-          const hasError = step.key !== 'review' && Boolean(sectionErrors?.[step.key]);
+          const isUnlocked = Boolean(formProgress?.unlockedSteps?.[step.id]);
+          const isLocked = !isUnlocked;
+          const isComplete = Boolean(formProgress?.sections?.[step.id]?.isComplete);
+          const hasError = Boolean(sectionErrors?.[step.id]);
 
           return (
             <button
               key={step.id}
               type="button"
+              disabled={isLocked}
+              title={isLocked ? 'Complete previous step to unlock' : undefined}
               className={`stepper-item ${isActive ? 'is-active' : ''} ${
-                isComplete ? 'is-complete' : ''
-              } ${hasError ? 'is-error' : ''}`}
+                isLocked ? 'is-locked' : ''
+              } ${isComplete ? 'is-complete' : ''} ${hasError ? 'is-error' : ''}`}
               onClick={() => onSelectTab(step.id)}
             >
               <span className="stepper-num">
-                {hasError ? '!' : isComplete ? '✓' : step.num}
+                {isLocked ? (
+                  <LockIcon size={11} />
+                ) : hasError ? (
+                  '!'
+                ) : isComplete ? (
+                  '✓'
+                ) : (
+                  step.num
+                )}
               </span>
-              <span className="stepper-text">{step.title}</span>
+              <span className="stepper-text">{step.shortTitle}</span>
             </button>
           );
         })}

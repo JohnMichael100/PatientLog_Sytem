@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import './styles/App.css';
 
-// OOP Model & Services
+import { PATIENT_STEP_IDS } from './constants/intakeSteps';
 import { PatientRecord } from './models/PatientRecord';
 import { ValidationService } from './services/ValidationService';
 import { StorageService } from './services/StorageService';
 import { ExcelExportService } from './services/ExcelExportService';
 
-// Shell & Dialog Components
 import { LoadingScreen } from './components/LoadingScreen/LoadingScreen';
 import { Header } from './components/Header/Header';
 import { SidebarNav } from './components/SidebarNav/SidebarNav';
@@ -16,26 +15,14 @@ import { ToastNotification } from './components/ToastNotification/ToastNotificat
 import { ConfirmDialog } from './components/ConfirmDialog/ConfirmDialog';
 import { PatientChartModal } from './components/PatientChartModal/PatientChartModal';
 
-// Patient Portal Components
 import { PatientDashboard } from './components/PatientDashboard/PatientDashboard';
 import { IdentitySection } from './components/IdentitySection/IdentitySection';
 import { EmergencyCoverageSection } from './components/EmergencyCoverageSection/EmergencyCoverageSection';
-import { ClinicalSnapshotSection } from './components/ClinicalSnapshotSection/ClinicalSnapshotSection';
-import { CheckupVitalsSection } from './components/CheckupVitalsSection/CheckupVitalsSection';
+import { MedicalHistorySection } from './components/MedicalHistorySection/MedicalHistorySection';
 import { PatientReviewSection } from './components/PatientReviewSection/PatientReviewSection';
 
-// Medical Staff Portal Components
-import { StaffDashboard } from './components/StaffDashboard/StaffDashboard';
 import { RecordsTable } from './components/RecordsTable/RecordsTable';
-import { ExcelReportsSection } from './components/ExcelReportsSection/ExcelReportsSection';
 
-/**
- * ============================================================================
- * App Component (Main System Controller)
- * ============================================================================
- * Separates Patient Portal and Medical Staff Portal with root-mounted
- * PatientChartModal (View with Exit) and ConfirmDialog for all CRUD actions.
- */
 export function App() {
   const validationService = useMemo(() => new ValidationService(), []);
   const storageService = useMemo(() => new StorageService(), []);
@@ -44,16 +31,12 @@ export function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [activePortal, setActivePortal] = useState('patient');
   const [patientTab, setPatientTab] = useState('patient-dashboard');
-  const [staffTab, setStaffTab] = useState('staff-dashboard');
-
-  const intakeStepOrder = ['identity', 'emergency', 'clinical', 'checkup', 'patient-review'];
 
   const [formData, setFormData] = useState(() => new PatientRecord());
   const [errors, setErrors] = useState({});
   const [submittedRecord, setSubmittedRecord] = useState(null);
   const [savedRecords, setSavedRecords] = useState([]);
 
-  // Root-mounted modal states
   const [inspectedPatient, setInspectedPatient] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
 
@@ -73,21 +56,11 @@ export function App() {
   function showToast(message, type = 'success') {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3200);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
   }
 
-  function openConfirm({ title, message, detail, confirmLabel, cancelLabel, variant, onConfirm }) {
-    setConfirmState({
-      title,
-      message,
-      detail,
-      confirmLabel,
-      cancelLabel,
-      variant,
-      onConfirm
-    });
+  function openConfirm(config) {
+    setConfirmState(config);
   }
 
   function handleConfirmAccept() {
@@ -96,56 +69,46 @@ export function App() {
     if (action) action();
   }
 
-  function handleConfirmCancel() {
-    setConfirmState(null);
-  }
-
   const isEditingExisting = useMemo(
     () => savedRecords.some((rec) => rec.id === formData.id),
     [savedRecords, formData.id]
   );
 
-  const completionSummary = useMemo(
-    () => formData.getCompletionSummary(),
-    [formData]
+  const formProgress = useMemo(
+    () => validationService.getFormProgress(formData),
+    [validationService, formData]
   );
 
-  const sectionErrors = useMemo(
-    () => ({
-      identity: Boolean(
-        errors.fullLegalName ||
-          errors.dateOfBirth ||
-          errors.sexGender ||
-          errors.phoneNumber ||
-          errors.emailAddress
-      ),
-      emergency: Boolean(
-        errors.emergencyContactName ||
-          errors.emergencyContactPhone ||
-          errors.consentToTreat
-      ),
-      clinical: Boolean(errors.chiefComplaint)
-    }),
-    [errors]
-  );
+  const sectionErrors = useMemo(() => {
+    const result = {};
+    Object.entries(ValidationService.STEP_FIELDS).forEach(([stepId, fields]) => {
+      result[stepId] = fields.some((field) => Boolean(errors[field]));
+    });
+    return result;
+  }, [errors]);
 
   function handleSwitchPortal(portalName) {
     setActivePortal(portalName);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function handleSelectTab(tabId) {
-    if (activePortal === 'staff') {
-      setStaffTab(tabId);
-    } else {
-      setPatientTab(tabId);
+  function navigatePatientTab(tabId) {
+    if (!formProgress.unlockedSteps[tabId]) {
+      showToast('Please finish the previous step first.', 'warning');
+      return;
     }
+    setPatientTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /**
-   * Handles form field changes, including blocking future dates for DOB.
-   */
+  function handleSelectTab(tabId) {
+    if (activePortal === 'staff') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    navigatePatientTab(tabId);
+  }
+
   function handleFieldChange(fieldName, value) {
     if (fieldName === 'dateOfBirth' && value && ValidationService.isFutureDate(value)) {
       setErrors((prev) => ({
@@ -158,54 +121,38 @@ export function App() {
 
     setSubmittedRecord(null);
 
-    setFormData((previousData) => {
-      const updated = new PatientRecord({
-        ...previousData,
-        [fieldName]: value
-      });
-
+    setFormData((prev) => {
+      const updated = new PatientRecord({ ...prev, [fieldName]: value });
       if (fieldName === 'dateOfBirth') {
         updated.age = PatientRecord.calculateAgeFromDOB(value);
       }
-
-      if (fieldName === 'heightCm' || fieldName === 'weightKg') {
-        updated.bmi = PatientRecord.calculateBMI(updated.heightCm, updated.weightKg);
-      }
-
       return updated;
     });
 
-    if (errors[fieldName]) {
-      setErrors((prevErrors) => {
-        const nextErrors = { ...prevErrors };
-        delete nextErrors[fieldName];
-        return nextErrors;
+    if (
+      (fieldName === 'emergencyContactPhone' || fieldName === 'phoneNumber') &&
+      ValidationService.hasInvalidPhoneChars(value)
+    ) {
+      setErrors((prev) => ({
+        ...prev,
+        [fieldName]: 'Phone number must contain numbers only.'
+      }));
+    } else if (errors[fieldName]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[fieldName];
+        return next;
       });
     }
   }
 
   function handleFillDemoData() {
-    const demoPatient = PatientRecord.createDemoRecord();
-    setFormData(demoPatient);
+    setFormData(PatientRecord.createDemoRecord());
     setErrors({});
     setSubmittedRecord(null);
     setActivePortal('patient');
     setPatientTab('identity');
     showToast('Sample patient data loaded.');
-  }
-
-  function handleLoadSampleIntoRecords() {
-    openConfirm({
-      title: 'Add Sample Record',
-      message: 'Create a sample patient record in the clinic directory?',
-      confirmLabel: 'Add Record',
-      onConfirm: () => {
-        const demo = PatientRecord.createDemoRecord();
-        const updatedList = storageService.saveRecord(demo);
-        setSavedRecords(updatedList);
-        showToast(`Added sample record for ${demo.fullLegalName}.`);
-      }
-    });
   }
 
   function resetFormNow() {
@@ -217,10 +164,11 @@ export function App() {
   }
 
   function handleRequestResetForm() {
-    const hasInput =
-      Boolean(formData.fullLegalName.trim()) ||
-      Boolean(formData.chiefComplaint.trim()) ||
-      Boolean(formData.phoneNumber.trim());
+    const hasInput = Boolean(
+      formData.fullLegalName.trim() ||
+        formData.chiefComplaint.trim() ||
+        formData.phoneNumber.trim()
+    );
 
     if (!hasInput) {
       resetFormNow();
@@ -242,29 +190,15 @@ export function App() {
     });
   }
 
-  function validateAndFocusErrors() {
+  function validateFullForm() {
     const result = validationService.validatePatientRecord(formData);
     setErrors(result.errors);
 
     if (!result.isValid) {
-      if (
-        result.errors.fullLegalName ||
-        result.errors.dateOfBirth ||
-        result.errors.sexGender ||
-        result.errors.phoneNumber ||
-        result.errors.emailAddress
-      ) {
-        setPatientTab('identity');
-      } else if (
-        result.errors.emergencyContactName ||
-        result.errors.emergencyContactPhone ||
-        result.errors.consentToTreat
-      ) {
-        setPatientTab('emergency');
-      } else if (result.errors.chiefComplaint) {
-        setPatientTab('clinical');
-      }
-
+      const firstInvalidStep = ['identity', 'emergency', 'medical'].find((stepId) =>
+        ValidationService.STEP_FIELDS[stepId].some((field) => Boolean(result.errors[field]))
+      );
+      if (firstInvalidStep) setPatientTab(firstInvalidStep);
       showToast('Please complete all required fields.', 'warning');
       return false;
     }
@@ -272,10 +206,29 @@ export function App() {
     return true;
   }
 
-  /**
-   * Executes Create / Update in StorageService after user confirmation.
-   */
-  function performSaveRecord({ markSubmitted = false, alsoExport = false } = {}) {
+  async function exportRecordToExcel(record, successMessage) {
+    try {
+      await excelService.exportSingleRecord(record);
+      showToast(successMessage || `Exported ${record.fullLegalName} to Excel.`);
+    } catch {
+      showToast('Could not generate Excel file.', 'warning');
+    }
+  }
+
+  async function handleSaveCopy(record = formData) {
+    if (record === formData) {
+      if (!formProgress.canFinishForm || !validateFullForm()) {
+        showToast('Please fill out the entire form before saving a copy.', 'warning');
+        return;
+      }
+    }
+    await exportRecordToExcel(
+      record,
+      `Saved Excel copy for ${record.fullLegalName || 'patient'}.`
+    );
+  }
+
+  function performSubmitRecord() {
     const recordToSave = new PatientRecord({
       ...formData,
       createdAt: formData.createdAt || PatientRecord.formatGoogleTimestamp(new Date())
@@ -284,57 +237,33 @@ export function App() {
     const updatedList = storageService.saveRecord(recordToSave);
     setSavedRecords(updatedList);
     setFormData(recordToSave);
+    setSubmittedRecord(recordToSave);
+    setPatientTab('patient-review');
 
-    if (markSubmitted) {
-      setSubmittedRecord(recordToSave);
-      setPatientTab('patient-review');
-    }
-
-    if (alsoExport) {
-      excelService
-        .exportSingleRecord(recordToSave)
-        .then(() => showToast(`Saved and exported ${recordToSave.fullLegalName}.`))
-        .catch(() => showToast('Saved record, but Excel export failed.', 'warning'));
-    } else {
-      showToast(
-        isEditingExisting
-          ? `Updated record for ${recordToSave.fullLegalName}.`
-          : `Saved record for ${recordToSave.fullLegalName}.`
-      );
-    }
+    showToast(
+      isEditingExisting
+        ? `Updated submission for ${recordToSave.fullLegalName}.`
+        : `Submitted intake form for ${recordToSave.fullLegalName}.`
+    );
   }
 
-  /**
-   * Requests CRUD confirmation before Creating or Updating a patient record.
-   */
-  function handleRequestSaveRecord({ markSubmitted = false, alsoExport = false } = {}) {
-    if (!validateAndFocusErrors()) return;
+  function handleRequestSubmit() {
+    if (!formProgress.canFinishForm || !validateFullForm()) {
+      showToast('Please complete the entire form before submitting.', 'warning');
+      return;
+    }
 
-    const actionWord = isEditingExisting ? 'Update' : 'Save';
     openConfirm({
-      title: `${actionWord} Patient Record`,
+      title: isEditingExisting ? 'Update Patient Submission' : 'Submit Patient Intake',
       message: isEditingExisting
-        ? 'Save changes to this existing patient record?'
-        : 'Confirm saving this patient intake record to clinic storage?',
+        ? 'Submit changes to this existing patient record?'
+        : 'Submit this completed intake form to the clinic?',
       detail: `${formData.fullLegalName} (${formData.id}) • ${formData.visitType}`,
-      confirmLabel: alsoExport ? `${actionWord} & Export` : `${actionWord} Record`,
-      onConfirm: () => performSaveRecord({ markSubmitted, alsoExport })
+      confirmLabel: isEditingExisting ? 'Update & Submit' : 'Submit',
+      onConfirm: performSubmitRecord
     });
   }
 
-  async function handleExportSubmittedCopy(record) {
-    try {
-      await excelService.exportSingleRecord(record);
-      showToast(`Exported ${record.fullLegalName} to Excel.`);
-    } catch {
-      showToast('Could not generate Excel file.', 'warning');
-    }
-  }
-
-  /**
-   * Requests confirmation before loading a saved record into the editor
-   * (to avoid accidentally overwriting unsaved work or mis-editing).
-   */
   function handleRequestEditRecord(record) {
     openConfirm({
       title: 'Edit Patient Record',
@@ -353,9 +282,6 @@ export function App() {
     });
   }
 
-  /**
-   * Requests confirmation before Deleting a patient record.
-   */
   function handleRequestDeleteRecord(record) {
     openConfirm({
       title: 'Delete Patient Record',
@@ -364,23 +290,13 @@ export function App() {
       confirmLabel: 'Delete Record',
       variant: 'danger',
       onConfirm: () => {
-        const updatedList = storageService.deleteRecord(record.id);
-        setSavedRecords(updatedList);
-        if (inspectedPatient && inspectedPatient.id === record.id) {
+        setSavedRecords(storageService.deleteRecord(record.id));
+        if (inspectedPatient?.id === record.id) {
           setInspectedPatient(null);
         }
         showToast('Patient record deleted.');
       }
     });
-  }
-
-  async function handleExportSingleSaved(record) {
-    try {
-      await excelService.exportSingleRecord(record);
-      showToast(`Exported ${record.fullLegalName} to Excel.`);
-    } catch {
-      showToast('Could not generate Excel file.', 'warning');
-    }
   }
 
   async function handleExportAllSaved() {
@@ -397,26 +313,32 @@ export function App() {
     }
   }
 
-  const activeTab = activePortal === 'staff' ? staffTab : patientTab;
-  const currentStepIndex = intakeStepOrder.indexOf(patientTab);
-  const isPatientFormStep =
-    activePortal === 'patient' &&
-    currentStepIndex >= 0 &&
-    patientTab !== 'patient-review';
+  const activeTab = activePortal === 'staff' ? 'staff-records' : patientTab;
+  const currentStepIndex = PATIENT_STEP_IDS.indexOf(patientTab);
   const showStepper = activePortal === 'patient' && currentStepIndex >= 0;
+  const isPatientFormStep = showStepper && patientTab !== 'patient-review';
+  const { canFinishForm } = formProgress;
 
   function handlePreviousStep() {
     if (currentStepIndex > 0) {
-      setPatientTab(intakeStepOrder[currentStepIndex - 1]);
+      setPatientTab(PATIENT_STEP_IDS[currentStepIndex - 1]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
   function handleNextStep() {
-    if (currentStepIndex >= 0 && currentStepIndex < intakeStepOrder.length - 1) {
-      setPatientTab(intakeStepOrder[currentStepIndex + 1]);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (currentStepIndex < 0 || currentStepIndex >= PATIENT_STEP_IDS.length - 1) return;
+
+    const stepValidation = validationService.validateStep(patientTab, formData);
+    if (!stepValidation.isValid) {
+      setErrors((prev) => ({ ...prev, ...stepValidation.errors }));
+      showToast('Please complete all required fields before continuing.', 'warning');
+      return;
     }
+
+    const nextTabId = PATIENT_STEP_IDS[currentStepIndex + 1];
+    setPatientTab(nextTabId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
@@ -439,7 +361,7 @@ export function App() {
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
           savedCount={savedRecords.length}
-          completionSummary={completionSummary}
+          formProgress={formProgress}
           sectionErrors={sectionErrors}
         />
 
@@ -447,15 +369,15 @@ export function App() {
           {showStepper && (
             <FormStepper
               activeTab={patientTab}
-              onSelectTab={setPatientTab}
-              completionSummary={completionSummary}
+              onSelectTab={navigatePatientTab}
+              formProgress={formProgress}
               sectionErrors={sectionErrors}
             />
           )}
 
           {isPatientFormStep && Object.keys(errors).length > 0 && (
             <div className="app-error-banner" role="alert">
-              Please complete all required fields (*) before saving.
+              Please fix the highlighted fields before continuing.
             </div>
           )}
 
@@ -463,9 +385,9 @@ export function App() {
             {activePortal === 'patient' && patientTab === 'patient-dashboard' && (
               <PatientDashboard
                 formData={formData}
-                completionSummary={completionSummary}
+                formProgress={formProgress}
                 sectionErrors={sectionErrors}
-                onNavigateSection={setPatientTab}
+                onNavigateSection={navigatePatientTab}
                 onFillDemo={handleFillDemoData}
               />
             )}
@@ -486,17 +408,10 @@ export function App() {
               />
             )}
 
-            {activePortal === 'patient' && patientTab === 'clinical' && (
-              <ClinicalSnapshotSection
+            {activePortal === 'patient' && patientTab === 'medical' && (
+              <MedicalHistorySection
                 formData={formData}
                 errors={errors}
-                onFieldChange={handleFieldChange}
-              />
-            )}
-
-            {activePortal === 'patient' && patientTab === 'checkup' && (
-              <CheckupVitalsSection
-                formData={formData}
                 onFieldChange={handleFieldChange}
               />
             )}
@@ -507,57 +422,29 @@ export function App() {
                 errors={errors}
                 submittedRecord={submittedRecord}
                 isEditingExisting={isEditingExisting}
+                canFinishForm={canFinishForm}
                 onEditSection={(tab) => {
                   setSubmittedRecord(null);
-                  setPatientTab(tab);
+                  navigatePatientTab(tab);
                 }}
-                onRequestSubmit={() => handleRequestSaveRecord({ markSubmitted: true })}
-                onRequestSubmitAndExport={(existing) => {
-                  if (existing) {
-                    handleExportSubmittedCopy(existing);
-                  } else {
-                    handleRequestSaveRecord({ markSubmitted: true, alsoExport: true });
-                  }
-                }}
+                onSaveCopy={handleSaveCopy}
+                onRequestSubmit={handleRequestSubmit}
                 onStartNew={resetFormNow}
                 onSwitchToStaff={() => {
                   setActivePortal('staff');
-                  setStaffTab('staff-records');
                 }}
               />
             )}
 
-            {activePortal === 'staff' && staffTab === 'staff-dashboard' && (
-              <StaffDashboard
-                records={savedRecords}
-                onNavigateStaffSection={setStaffTab}
-                onInspectPatient={setInspectedPatient}
-                onEditRecord={handleRequestEditRecord}
-                onExportSingle={handleExportSingleSaved}
-                onExportAll={handleExportAllSaved}
-                onStartWalkIn={handleRequestResetForm}
-                onLoadSampleRecord={handleLoadSampleIntoRecords}
-              />
-            )}
-
-            {activePortal === 'staff' && staffTab === 'staff-records' && (
+            {activePortal === 'staff' && (
               <RecordsTable
                 records={savedRecords}
                 onInspectPatient={setInspectedPatient}
                 onEditRecord={handleRequestEditRecord}
                 onDeleteRecord={handleRequestDeleteRecord}
-                onExportSingle={handleExportSingleSaved}
+                onExportSingle={exportRecordToExcel}
                 onExportAll={handleExportAllSaved}
                 onStartNew={handleRequestResetForm}
-              />
-            )}
-
-            {activePortal === 'staff' && staffTab === 'staff-reports' && (
-              <ExcelReportsSection
-                records={savedRecords}
-                onExportAll={handleExportAllSaved}
-                onExportSingle={handleExportSingleSaved}
-                onLoadSampleRecord={handleLoadSampleIntoRecords}
               />
             )}
           </div>
@@ -588,7 +475,7 @@ export function App() {
                   className="btn-primary"
                   onClick={handleNextStep}
                 >
-                  {patientTab === 'checkup' ? 'Review' : 'Next'}
+                  {patientTab === 'medical' ? 'Review' : 'Next'}
                 </button>
               </div>
 
@@ -596,19 +483,29 @@ export function App() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => handleRequestSaveRecord({ markSubmitted: false })}
+                  disabled={!canFinishForm}
+                  title={
+                    canFinishForm
+                      ? 'Download your own Excel copy of this form'
+                      : 'Complete the entire form to save a copy'
+                  }
+                  onClick={() => handleSaveCopy()}
                 >
-                  {isEditingExisting ? 'Update' : 'Save'}
+                  Save a Copy
                 </button>
 
                 <button
                   type="button"
-                  className="btn-export"
-                  onClick={() =>
-                    handleRequestSaveRecord({ markSubmitted: true, alsoExport: true })
+                  className="btn-primary"
+                  disabled={!canFinishForm}
+                  title={
+                    canFinishForm
+                      ? 'Submit completed intake form'
+                      : 'Complete the entire form to submit'
                   }
+                  onClick={handleRequestSubmit}
                 >
-                  Export Excel
+                  {isEditingExisting ? 'Update & Submit' : 'Submit'}
                 </button>
               </div>
             </div>
@@ -616,20 +513,18 @@ export function App() {
         </div>
       </main>
 
-      {/* Root-mounted Patient Chart Modal (View feature with Exit button) */}
       <PatientChartModal
         patient={inspectedPatient}
         onClose={() => setInspectedPatient(null)}
         onEdit={handleRequestEditRecord}
-        onExport={handleExportSingleSaved}
+        onExport={exportRecordToExcel}
         onDelete={handleRequestDeleteRecord}
       />
 
-      {/* Root-mounted Confirmation Dialog for all CRUD operations */}
       <ConfirmDialog
         dialog={confirmState}
         onConfirm={handleConfirmAccept}
-        onCancel={handleConfirmCancel}
+        onCancel={() => setConfirmState(null)}
       />
 
       <ToastNotification toast={toast} onClose={() => setToast(null)} />

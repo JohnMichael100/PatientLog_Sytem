@@ -1,9 +1,3 @@
-/* ============================================================================
- * App.css
- * ============================================================================
- * Clean responsive application shell: Header + Sidebar + Content Panel.
- */
-
 .app-shell {
   min-height: 100vh;
   display: flex;
@@ -61,53 +55,6 @@
   gap: 8px;
 }
 
-/* Primary Action Button (subtle professional gradient allowed on primary CTA) */
-.btn-primary {
-  background: linear-gradient(180deg, #244b75 0%, #1b3a5c 100%);
-  color: var(--white);
-  border: 1px solid var(--primary);
-  padding: 9px 16px;
-  border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #1d3f64 0%, #132a44 100%);
-}
-
-/* Secondary Neutral Outline Button */
-.btn-secondary {
-  background-color: var(--white);
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  padding: 9px 15px;
-  border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background-color: var(--surface-hover);
-  border-color: var(--primary-border);
-}
-
-/* Export Button */
-.btn-export {
-  background-color: var(--primary);
-  color: var(--white);
-  border: 1px solid var(--primary);
-  padding: 9px 16px;
-  border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.btn-export:hover:not(:disabled) {
-  background-color: var(--primary-hover);
-}
-
-/* Tablet & Mobile Responsive Layout */
 @media (max-width: 900px) {
   .app-workspace {
     grid-template-columns: 1fr;
